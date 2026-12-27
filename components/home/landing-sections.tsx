@@ -129,7 +129,7 @@ const LIFETIME_PLANS: {
     period: "one-time",
     tagline: "For studios shipping client work at scale.",
     features: [
-      "Unlimited active projects",
+      "25 active projects",
       "1,000 AI credits/month",
       "Optional BYOK (Bring Your Own API Key)",
       "Ops tools",
