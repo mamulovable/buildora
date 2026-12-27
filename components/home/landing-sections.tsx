@@ -14,6 +14,8 @@ import {
   ServerIcon,
 } from "lucide-react"
 
+import { useAuth } from "@/lib/auth-client"
+import { checkoutIntentPath, saveCheckoutIntent, startCheckoutIntent } from "@/lib/checkout-intent"
 import { SET_PROMPT_EVENT, SHOWCASE_PROMPTS } from "@/lib/home-data"
 import {
   CHECKOUT_PLAN_IDS,
@@ -109,26 +111,31 @@ const MONTHLY_PLANS = CHECKOUT_PLAN_IDS.map((id) => ({
 
 const FAQ_ITEMS = [
   {
+    id: "native-apps",
     question: "Does BuildDora output real iOS & Android mobile apps?",
     answer:
       "Yes. Prompt a multi-screen mobile app, refine it on the visual canvas, preview in a live phone frame or via QR, then export code or follow the App Publish workflow for native builds.",
   },
   {
+    id: "website-builder",
     question: "How does the built-in AI website builder work?",
     answer:
       "The same studio that builds mobile apps also builds websites. Choose the website platform when you prompt, iterate in the workspace, and publish with a custom domain on Pro and above.",
   },
   {
+    id: "backend-export",
     question: "What are Cloud Backend and Code Export?",
     answer:
       "Cloud Backend connects auth, database, and related services from the workspace. Code Export lets you inspect and download clean project code so you’re never locked into BuildDora.",
   },
   {
+    id: "credits",
     question: "How do AI credits work?",
     answer:
       "Paid plans include a monthly USD credit allotment: Starter 150, Pro 400, Agency 1,000. Credits power builds and edits, and optional top-up packs add credits that never expire.",
   },
   {
+    id: "subscriptions",
     question: "Are these monthly subscriptions?",
     answer:
       "Yes. Starter, Pro, and Agency are monthly USD subscriptions. You can cancel anytime and keep the plan until the period you've paid for ends.",
@@ -477,6 +484,7 @@ function FeatureVisual({ kind }: { kind: (typeof FEATURES)[number]["visual"] }) 
 
 function LandingPricing() {
   const { openSignIn } = useSignInDialog()
+  const { user } = useAuth()
 
   return (
     <section id="pricing" className="scroll-mt-28">
@@ -522,7 +530,21 @@ function LandingPricing() {
 
             <button
               type="button"
-              onClick={() => openSignIn("sign-up", { reason: `Create an account to subscribe to ${plan.name}.` })}
+              onClick={() => {
+                const intent = { kind: "upgrade" as const, plan: plan.id }
+                if (user) {
+                  void startCheckoutIntent(intent)
+                  return
+                }
+                saveCheckoutIntent(intent)
+                openSignIn("sign-up", {
+                  reason: `Create an account to subscribe to ${plan.name}.`,
+                  onSuccess: () => {
+                    window.location.assign(checkoutIntentPath(intent))
+                  },
+                  onSocialRedirect: () => saveCheckoutIntent(intent),
+                })
+              }}
               className={cn(
                 "mt-6 inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition-transform hover:scale-[1.02]",
                 plan.featured ? "bg-background text-foreground" : "bg-foreground text-background"
@@ -566,8 +588,8 @@ function LandingFaq() {
     <section id="faq" className="scroll-mt-28">
       <SectionIntro eyebrow="FAQ" title="A few things you might be wondering." />
       <Accordion className="mx-auto mt-8 max-w-2xl border-t border-border">
-        {FAQ_ITEMS.map(({ question, answer }) => (
-          <AccordionItem key={question} value={question} className="border-border">
+        {FAQ_ITEMS.map(({ id, question, answer }) => (
+          <AccordionItem key={id} value={id} className="border-border">
             <AccordionTrigger className="py-4 text-base hover:no-underline">{question}</AccordionTrigger>
             <AccordionContent className="pb-4 text-sm leading-relaxed text-muted-foreground">
               {answer}

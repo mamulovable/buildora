@@ -11,6 +11,12 @@ const FOOTER_LINKS = [
   { label: "FAQ", href: "/#faq" },
 ]
 
+const LEGAL_LINKS = [
+  { label: "Privacy", href: "/privacy" },
+  { label: "Terms", href: "/terms" },
+  { label: "Support", href: "/support" },
+]
+
 export function SiteFooter() {
   return (
     <footer className="relative px-4 pb-10 sm:px-6">
@@ -42,7 +48,13 @@ export function SiteFooter() {
         </div>
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row">
           <p>© {new Date().getFullYear()} BuildDora. All rights reserved.</p>
-          <p className="font-medium tracking-wide text-foreground/70">iOS · Android · Web</p>
+          <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            {LEGAL_LINKS.map((link) => (
+              <Link key={link.label} href={link.href} className="font-medium transition-colors hover:text-foreground">
+                {link.label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </div>
     </footer>

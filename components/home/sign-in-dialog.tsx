@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import * as React from "react"
 import { EyeIcon, EyeOffIcon, Loader2Icon } from "lucide-react"
 
@@ -11,6 +12,7 @@ import {
   type AuthMode,
   type FieldErrors,
 } from "@/lib/auth-validation"
+import { clearCheckoutIntent } from "@/lib/checkout-intent"
 import { type SocialProvider } from "@/lib/social-auth"
 import { Button } from "@/components/ui/button"
 import {
@@ -62,11 +64,13 @@ export function SignInDialogProvider({
   const onSuccessRef = React.useRef<OpenSignInOptions["onSuccess"]>(undefined)
   const onSocialRedirectRef =
     React.useRef<OpenSignInOptions["onSocialRedirect"]>(undefined)
+  const socialRedirectingRef = React.useRef(false)
 
   const openSignIn = React.useCallback(
     (nextMode: AuthMode = "sign-in", options: OpenSignInOptions = {}) => {
       onSuccessRef.current = options.onSuccess
       onSocialRedirectRef.current = options.onSocialRedirect
+      socialRedirectingRef.current = false
       setReason(options.reason)
       setMode(nextMode)
       setFormKey((key) => key + 1)
@@ -81,6 +85,7 @@ export function SignInDialogProvider({
     if (!next) {
       onSuccessRef.current = undefined
       onSocialRedirectRef.current = undefined
+      if (!socialRedirectingRef.current) clearCheckoutIntent()
     }
   }, [])
 
@@ -92,6 +97,7 @@ export function SignInDialogProvider({
   }, [])
 
   const handleSocialRedirect = React.useCallback(() => {
+    socialRedirectingRef.current = true
     onSocialRedirectRef.current?.()
   }, [])
 
@@ -338,6 +344,20 @@ function SignInForm({
           {isSignUp ? "Sign in" : "Create an account"}
         </button>
       </p>
+
+      {isSignUp ? (
+        <p className="text-center text-xs leading-relaxed text-muted-foreground">
+          By creating an account, you agree to the{" "}
+          <Link href="/terms" className="font-medium text-foreground underline-offset-4 hover:underline">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="font-medium text-foreground underline-offset-4 hover:underline">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+      ) : null}
     </>
   )
 }

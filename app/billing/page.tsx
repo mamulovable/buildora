@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 
+import { ResumeCheckout } from "@/components/billing/resume-checkout"
 import { UsageBilling } from "@/components/billing/usage-billing"
 import { SignInDialogProvider } from "@/components/home/sign-in-dialog"
 import { SiteFooter } from "@/components/home/site-footer"
@@ -10,7 +11,12 @@ export const metadata: Metadata = {
   description: "See your plan, the credits you have left, and how many projects you've used.",
 }
 
-export default function BillingPage() {
+export default async function BillingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plan?: string; topup?: string }>
+}) {
+  const { plan, topup } = await searchParams
   return (
     <SignInDialogProvider>
       <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-background">
@@ -26,10 +32,11 @@ export default function BillingPage() {
           <section className="pt-14 pb-8 sm:pt-20">
             <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Usage &amp; billing</h1>
             <p className="mt-4 text-base text-pretty text-muted-foreground">
-              Your plan, the credits you have left, and how many projects you've used.
+              Your plan, the credits you have left, and how many projects you&apos;ve used.
             </p>
           </section>
 
+          <ResumeCheckout plan={plan} topup={topup} />
           <UsageBilling />
         </main>
 

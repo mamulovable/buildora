@@ -208,7 +208,7 @@ function UserMenu({ user }: { user: SessionUser }) {
             Admin
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem className="py-2">
+        <DropdownMenuItem className="py-2" render={<Link href="/settings" />}>
           <SettingsIcon />
           Settings
         </DropdownMenuItem>

@@ -22,6 +22,7 @@ import {
   type CheckoutPlanId,
   type PlanId,
 } from "@/lib/plans"
+import { checkoutIntentPath, saveCheckoutIntent } from "@/lib/checkout-intent"
 import { cn } from "@/lib/utils"
 import {
   AlertDialog,
@@ -227,7 +228,17 @@ export function PricingPlans({ checkout, reference, canceled }: { checkout: bool
                   changing={changing}
                   endsOn={endsOn}
                   cancelAtPeriodEnd={user?.cancelAtPeriodEnd === true}
-                  onSignUp={() => openSignIn("sign-up")}
+                  onSignUp={() => {
+                    const intent = { kind: "upgrade" as const, plan }
+                    saveCheckoutIntent(intent)
+                    openSignIn("sign-up", {
+                      reason: `Create an account to subscribe to ${PLANS[plan].name}.`,
+                      onSuccess: () => {
+                        window.location.assign(checkoutIntentPath(intent))
+                      },
+                      onSocialRedirect: () => saveCheckoutIntent(intent),
+                    })
+                  }}
                   onUpgrade={() => void redirect("upgrade", plan)}
                   onManage={() => void redirect("manage")}
                   onKeep={() => void change("keep-pro")}
@@ -261,7 +272,21 @@ export function PricingPlans({ checkout, reference, canceled }: { checkout: bool
                 {isPending ? (
                   <Skeleton className="h-11 rounded-full" />
                 ) : !user ? (
-                  <Button variant="outline" className="h-11 w-full rounded-full" onClick={() => openSignIn("sign-up")}>
+                  <Button
+                    variant="outline"
+                    className="h-11 w-full rounded-full"
+                    onClick={() => {
+                      const intent = { kind: "topup" as const, pack }
+                      saveCheckoutIntent(intent)
+                      openSignIn("sign-up", {
+                        reason: `Create an account to buy ${TOPUP_PACKS[pack].name}.`,
+                        onSuccess: () => {
+                          window.location.assign(checkoutIntentPath(intent))
+                        },
+                        onSocialRedirect: () => saveCheckoutIntent(intent),
+                      })
+                    }}
+                  >
                     Sign up to buy
                   </Button>
                 ) : (
