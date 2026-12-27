@@ -108,7 +108,7 @@ export function PowersDialog({
           <div className="min-w-0 space-y-0.5">
             <DialogTitle className="text-base font-semibold tracking-tight">Powers</DialogTitle>
             <DialogDescription>
-              Connect Supabase, Brevo, Resend, and Paystack. Third-party API secrets live in Supabase — not Dreamera Keys.
+              Connect Supabase, Brevo, Resend, and Paystack. Third-party API secrets live in Supabase — not BuildDora Keys.
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -279,8 +279,8 @@ function PowerDetail({
 
       <p className="text-[11px] leading-relaxed text-muted-foreground">
         {power.connectKind === "supabase_mcp"
-          ? "Uses Supabase's MCP consent UI. Dreamera stores the grant and never asks you to paste service-role keys."
-          : "Dreamera's MCP connect UI for this provider. Credentials stay encrypted on Dreamera and never ship in the app."}{" "}
+          ? "Uses Supabase's MCP consent UI. BuildDora stores the grant and never asks you to paste service-role keys."
+          : "BuildDora's MCP connect UI for this provider. Credentials stay encrypted on BuildDora and never ship in the app."}{" "}
         <a href={def.docsUrl} target="_blank" rel="noreferrer" className="font-medium text-brand-dark hover:underline">
           Docs
         </a>
@@ -523,7 +523,7 @@ function SupabaseConnect({
           <p className="mt-1 text-xs text-muted-foreground break-all">{power.publicConfig.projectUrl}</p>
           <p className="mt-2 text-[11px] text-muted-foreground">
             Third-party API keys (weather, maps, OpenRouter, …) are stored as Supabase secrets and called through the
-            dreamera-external Edge Function — not Dreamera Keys.
+            BuildDora Edge Function — not BuildDora Keys.
           </p>
         </div>
 
@@ -614,7 +614,7 @@ function SupabaseConnect({
                 id="supabase-new-name"
                 value={newName}
                 onChange={(event) => setNewName(event.target.value)}
-                placeholder="My Dreamera app"
+                placeholder="My BuildDora app"
                 required
                 disabled={creating}
               />
@@ -792,11 +792,11 @@ function DreameraMcpConnect({
   return (
     <form className="space-y-3 rounded-2xl border border-border/60 p-4" onSubmit={connect}>
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">Dreamera MCP connect</h4>
+        <h4 className="text-sm font-semibold">BuildDora MCP connect</h4>
         <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand-dark">Secure</span>
       </div>
       <p className="text-xs text-muted-foreground">
-        This provider doesn't ship a public MCP consent UI yet, so Dreamera hosts the connect step. Values are encrypted and
+        This provider doesn't ship a public MCP consent UI yet, so BuildDora hosts the connect step. Values are encrypted and
         never shown again.
       </p>
       {(def.fields ?? []).map((field) => (

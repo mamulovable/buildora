@@ -15,6 +15,13 @@ import {
 } from "lucide-react"
 
 import { SET_PROMPT_EVENT, SHOWCASE_PROMPTS } from "@/lib/home-data"
+import {
+  CHECKOUT_PLAN_IDS,
+  PLAN_MONTHLY_CREDITS,
+  PLANS,
+  nativePublishFeature,
+  planPriceLabel,
+} from "@/lib/plans"
 import { cn } from "@/lib/utils"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { useSignInDialog } from "@/components/home/sign-in-dialog"
@@ -82,62 +89,23 @@ const FEATURES = [
   },
 ] as const
 
-const LIFETIME_PLANS: {
-  name: string
-  price: string
-  period: string
-  tagline: string
-  featured?: boolean
-  badge?: string
-  features: string[]
-}[] = [
-  {
-    name: "Starter",
-    price: "$129",
-    period: "one-time",
-    tagline: "For shipping your first apps and sites.",
-    features: [
-      "3 active projects (mobile apps or websites)",
-      "150 AI credits/month",
-      "Multi-screen canvas",
-      "Light/Dark themes",
-      "Live phone & QR preview",
-      "Code view",
-      "Local storage",
-    ],
-  },
-  {
-    name: "Pro",
-    price: "$249",
-    period: "one-time",
-    featured: true,
-    badge: "Most Popular",
-    tagline: "For builders who publish and connect backends.",
-    features: [
-      "10 active projects",
-      "400 AI credits/month",
-      "Cloud Backend",
-      "Custom domain publishing for websites",
-      "Powers",
-      "Full Code Export",
-      "App Publish workflow",
-    ],
-  },
-  {
-    name: "Agency",
-    price: "$399",
-    period: "one-time",
-    tagline: "For studios shipping client work at scale.",
-    features: [
-      "25 active projects",
-      "1,000 AI credits/month",
-      "Optional BYOK (Bring Your Own API Key)",
-      "Ops tools",
-      "Priority builds",
-      "Commercial / client rights",
-    ],
-  },
-]
+const MONTHLY_PLANS = CHECKOUT_PLAN_IDS.map((id) => ({
+  id,
+  name: PLANS[id].name,
+  price: planPriceLabel(id),
+  period: "per month",
+  featured: id === "pro",
+  badge: id === "pro" ? "Most Popular" : undefined,
+  tagline: PLANS[id].tagline,
+  features: [
+    PLANS[id].maxProjects === null ? "Unlimited active projects" : `${PLANS[id].maxProjects} active projects`,
+    `${PLAN_MONTHLY_CREDITS[id].toLocaleString()} AI credits/month`,
+    "Multi-screen canvas",
+    "Cloud Backend",
+    "Full Code Export",
+    nativePublishFeature(id) || "Publish as a website",
+  ],
+}))
 
 const FAQ_ITEMS = [
   {
@@ -156,14 +124,14 @@ const FAQ_ITEMS = [
       "Cloud Backend connects auth, database, and related services from the workspace. Code Export lets you inspect and download clean project code so you’re never locked into BuildDora.",
   },
   {
-    question: "How do AI credits and optional BYOK work?",
+    question: "How do AI credits work?",
     answer:
-      "AI credits power builds and edits each month on your plan. Agency includes optional BYOK (Bring Your Own API Key) so you can route usage through your own provider key when you want.",
+      "Paid plans include a monthly USD credit allotment: Starter 150, Pro 400, Agency 1,000. Credits power builds and edits, and optional top-up packs add credits that never expire.",
   },
   {
-    question: "Is this lifetime access? Do I get updates?",
+    question: "Are these monthly subscriptions?",
     answer:
-      "Launch pricing is a one-time purchase for lifetime access to the plan features listed, including ongoing product updates. Monthly AI credit allotments refresh on the schedule for your tier.",
+      "Yes. Starter, Pro, and Agency are monthly USD subscriptions. You can cancel anytime and keep the plan until the period you've paid for ends.",
   },
 ] as const
 
@@ -513,13 +481,13 @@ function LandingPricing() {
   return (
     <section id="pricing" className="scroll-mt-28">
       <SectionIntro
-        eyebrow="Lifetime Deal · Launch Pricing"
-        title="Pay once. Build for life."
-        description="Launch pricing for builders who want mobile apps, websites, and publish workflows without a monthly trap."
+        eyebrow="Pricing"
+        title="Simple monthly plans in USD."
+        description="Starter, Pro, and Agency include monthly AI credits. Start free, then upgrade when you need more projects, exports, and usage."
       />
 
       <div className="mx-auto mt-12 grid max-w-5xl items-stretch gap-4 md:grid-cols-3">
-        {LIFETIME_PLANS.map((plan) => (
+        {MONTHLY_PLANS.map((plan) => (
           <article
             key={plan.name}
             className={cn(
@@ -554,7 +522,7 @@ function LandingPricing() {
 
             <button
               type="button"
-              onClick={() => openSignIn("sign-up", { reason: `Create an account to get the ${plan.name} lifetime plan.` })}
+              onClick={() => openSignIn("sign-up", { reason: `Create an account to subscribe to ${plan.name}.` })}
               className={cn(
                 "mt-6 inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition-transform hover:scale-[1.02]",
                 plan.featured ? "bg-background text-foreground" : "bg-foreground text-background"
@@ -583,9 +551,9 @@ function LandingPricing() {
       </div>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        Prefer monthly naira pricing? See{" "}
+        Compare Free, monthly plans, and optional credit top-ups on the{" "}
         <Link href="/pricing" className="font-medium text-foreground underline-offset-4 hover:underline">
-          current subscription plans
+          pricing page
         </Link>
         .
       </p>

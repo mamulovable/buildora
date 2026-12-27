@@ -2,7 +2,7 @@ import { cookies } from "next/headers"
 import { eq } from "drizzle-orm"
 
 import { db, users, type User } from "@/db"
-import { endProPlan, ensureDailyCredits, ensureWeeklyCredits } from "@/lib/billing/credits"
+import { endProPlan, ensureDailyCredits, ensureMonthlyCredits } from "@/lib/billing/credits"
 import { getAuthSession, type AuthUser } from "@/lib/cloudhike-auth"
 import { isPaidPlan, type PlanId } from "@/lib/plans"
 
@@ -129,8 +129,8 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   // Free drip: once per UTC day into permanent credits (capped per month).
   const daily = await ensureDailyCredits(user.id, user.plan).catch(() => 0)
   if (daily > 0) user = { ...user, credits: user.credits + daily }
-  // Paid plans: add this week's credits (unused ones roll within the month).
-  const weekly = await ensureWeeklyCredits(user.id, user.plan).catch(() => 0)
-  if (weekly > 0) user = { ...user, monthlyCredits: user.monthlyCredits + weekly }
+  // Paid plans: fill this month's credits once if the period pool is short.
+  const monthly = await ensureMonthlyCredits(user.id, user.plan).catch(() => 0)
+  if (monthly > 0) user = { ...user, monthlyCredits: user.monthlyCredits + monthly }
   return toSessionUser(user, session.user)
 }

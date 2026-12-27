@@ -116,7 +116,7 @@ export async function ensureDreameraExternalFunction(projectId: string) {
   form.append(
     "metadata",
     JSON.stringify({
-      name: "Dreamera External API",
+      name: "BuildDora External API",
       entrypoint_path: "index.ts",
       verify_jwt: true,
     })
@@ -137,7 +137,7 @@ export async function ensureDreameraExternalFunction(projectId: string) {
     const message =
       (data && typeof data === "object" && typeof (data as { message?: unknown }).message === "string"
         ? (data as { message: string }).message
-        : null) || `Couldn't deploy the Dreamera external API function (${response.status}).`
+        : null) || `Couldn't deploy the BuildDora external API function (${response.status}).`
     throw new PowerProviderError(message, 502)
   }
 

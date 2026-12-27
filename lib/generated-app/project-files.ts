@@ -1035,7 +1035,7 @@ export { sendEmailToMe, uploadFile, useAuth, useCollection, useStoredValue } fro
 export type * from "./types";
 `
 
-/** Whether this app may call Dreamera AI. Public previews pass enabled: false so they can't spend credits. */
+/** Whether this app may call BuildDora AI. Public previews pass enabled: false so they can't spend credits. */
 export type GeneratedAi = { projectId: string; enabled: boolean }
 
 function aiRuntimeConfig(ai: GeneratedAi | null | undefined) {
@@ -1044,7 +1044,7 @@ function aiRuntimeConfig(ai: GeneratedAi | null | undefined) {
   return { enabled, apiUrl: enabled && ai ? `${origin}/api/apps/${ai.projectId}/ai` : "" }
 }
 
-/** Dreamera Powers runtime — Resend, Paystack, Supabase public config. Secrets stay on the server. */
+/** BuildDora Powers runtime — Resend, Paystack, Supabase public config. Secrets stay on the server. */
 function powersClientSource(projectId: string | null | undefined) {
   const origin = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "")
   const base = projectId && origin ? `${origin}/api/apps/${projectId}/powers` : ""
@@ -1088,7 +1088,7 @@ export type ExternalRequest = {
 };
 
 /**
- * Calls a third-party HTTPS API through the Dreamera Edge Function on the
+ * Calls a third-party HTTPS API through the BuildDora Edge Function on the
  * connected Supabase project. Secrets live in Supabase — never in screen code.
  */
 export async function callExternalApi(request: ExternalRequest) {
@@ -1131,7 +1131,7 @@ export async function generateOpenRouterImage(options: OpenRouterImageOptions) {
     url: "https://openrouter.ai/api/v1/images",
     method: "POST",
     auth: { type: "bearer" },
-    headers: { "HTTP-Referer": "https://dreamera.app", "X-Title": "Dreamera App" },
+    headers: { "HTTP-Referer": "https://dreamera.app", "X-Title": "BuildDora App" },
     body: {
       model,
       prompt,
@@ -1225,7 +1225,7 @@ function externalClientSource(_projectId: string | null | undefined) {
 `
 }
 
-/** Registers the device for Dreamera Ops push (Expo). No-ops on web / denied permission / preview. */
+/** Registers the device for BuildDora Ops push (Expo). No-ops on web / denied permission / preview. */
 function pushClientSource(projectId: string | null | undefined) {
   const origin = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "")
   const registerUrl = projectId && origin ? `${origin}/api/apps/${projectId}/push/register` : ""
@@ -1246,7 +1246,7 @@ Notifications.setNotificationHandler({
 });
 
 /**
- * Ask for notification permission (OS dialog), then save the Expo push token with Dreamera.
+ * Ask for notification permission (OS dialog), then save the Expo push token with BuildDora.
  * Safe to call often — returns quietly when web, denied, or preview.
  */
 export async function registerPushNotifications(input?: {
@@ -1292,7 +1292,7 @@ export async function registerPushNotifications(input?: {
 `
 }
 
-/** In-app inbox from Dreamera Ops (bell in root layout). */
+/** In-app inbox from BuildDora Ops (bell in root layout). */
 function inboxClientSource(projectId: string | null | undefined) {
   const origin = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "")
   const base = projectId && origin ? `${origin}/api/apps/${projectId}/inbox` : ""

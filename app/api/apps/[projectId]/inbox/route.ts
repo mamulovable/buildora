@@ -43,7 +43,7 @@ async function existingProject(projectId: string) {
   return project ?? null
 }
 
-/** Generated apps list in-app notifications from Dreamera Ops. */
+/** Generated apps list in-app notifications from BuildDora Ops. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params
   const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"

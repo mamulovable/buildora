@@ -7,7 +7,7 @@ export type PowerDefinition = {
   description: string
   category: "database" | "email" | "payments"
   connectKind: PowerConnectKind
-  /** What Connect asks for on Dreamera's MCP UI (not used for Supabase OAuth). */
+  /** What Connect asks for on BuildDora's MCP UI (not used for Supabase OAuth). */
   fields?: { key: string; label: string; placeholder: string; secret?: boolean; hint?: string }[]
   docsUrl: string
   dashboardUrl?: string

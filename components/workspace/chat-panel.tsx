@@ -357,7 +357,7 @@ export function ChatPanel({
         <span className="flex size-6 items-center justify-center rounded-lg bg-brand text-white">
           <SparklesIcon className="size-3.5" />
         </span>
-        <h2 className="text-sm font-semibold">Dreamera</h2>
+        <h2 className="text-sm font-semibold">BuildDora</h2>
         <div className="ml-auto flex items-center gap-2">
           {busy && (
             <span className="inline-flex items-center gap-1.5 text-xs text-brand-dark">
@@ -695,7 +695,7 @@ export function ChatPanel({
               }}
             />
             <label htmlFor="chat-prompt" className="sr-only">
-              Tell Dreamera what you want to change
+              Tell BuildDora what you want to change
             </label>
             <textarea
               id="chat-prompt"

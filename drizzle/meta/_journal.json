@@ -211,6 +211,13 @@
       "when": 1796500000000,
       "tag": "0029_web_v3_platform",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796600000000,
+      "tag": "0030_usd_plans_and_topup",
+      "breakpoints": true
     }
   ]
 }

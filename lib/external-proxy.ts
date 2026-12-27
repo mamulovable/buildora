@@ -193,7 +193,7 @@ export async function proxyExternalRequest(secretValue: string, input: {
 
   const raw = Buffer.from(await response.arrayBuffer())
   if (raw.byteLength > MAX_RESPONSE_BYTES) {
-    throw new ExternalProxyError("The external API response was too large to return through Dreamera.", 502)
+    throw new ExternalProxyError("The external API response was too large to return through BuildDora.", 502)
   }
 
   const contentType = response.headers.get("content-type") ?? ""

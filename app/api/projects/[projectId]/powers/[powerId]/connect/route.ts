@@ -89,7 +89,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 }
 
 /**
- * Dreamera MCP connect UI for Resend/Brevo/Paystack (credentials POST),
+ * BuildDora MCP connect UI for Resend/Brevo/Paystack (credentials POST),
  * or Supabase project binding after OAuth (`{ projectRef }`).
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ projectId: string; powerId: string }> }) {

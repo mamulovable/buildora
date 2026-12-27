@@ -356,7 +356,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-foreground/10">
         <p className="mx-auto max-w-6xl px-6 py-5 text-xs text-muted lg:px-8">
-          © {new Date().getFullYear()} {site.name}. Built with Dreamera Website v3.
+          © {new Date().getFullYear()} {site.name}. Built with BuildDora Website v3.
         </p>
       </div>
     </footer>

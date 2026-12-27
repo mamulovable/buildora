@@ -116,7 +116,7 @@ export const projects = pgTable(
     plan: jsonb("plan").$type<AppPlan>(),
     /** Listed on the home page, where anyone can run it on sample data. Only its owner can change this. */
     isPublic: boolean("is_public").default(false).notNull(),
-    /** The owner allowed this app to call Dreamera AI. Provider keys stay on this server. */
+    /** The owner allowed this app to call BuildDora AI. Provider keys stay on this server. */
     aiEnabled: boolean("ai_enabled").default(false).notNull(),
     /** CloudHike Storage key for the home-screen app icon, or a data: URL in local/dev without storage. */
     iconStorageKey: text("icon_storage_key"),
@@ -299,7 +299,7 @@ export const projectPowers = pgTable(
     /** Catalog id: supabase | resend | brevo | paystack */
     powerId: text("power_id").notNull(),
     state: powerState("state").default("disconnected").notNull(),
-    /** Sealed JSON credentials for Dreamera-wrapped Powers (Resend, Paystack). */
+    /** Sealed JSON credentials for BuildDora-wrapped Powers (Resend, Paystack). */
     credentials: text("credentials"),
     /** Sealed OAuth access token (Supabase MCP). */
     accessToken: text("access_token"),
@@ -328,7 +328,7 @@ export const projectPowers = pgTable(
 
 /**
  * Third-party API keys for a generated app. Values are sealed; names are what
- * the workspace, agent, and admin see. Used by Dreamera's external proxy so the
+ * the workspace, agent, and admin see. Used by BuildDora's external proxy so the
  * app never ships the key.
  */
 export const projectSecrets = pgTable(
@@ -521,7 +521,7 @@ export const aiCalls = pgTable(
     task: aiCallTask("task").notNull(),
     model: text("model"),
     status: aiCallStatus("status").notNull(),
-    /** Dreamera credits taken for this call. Zero when it was blocked before a charge. */
+    /** BuildDora credits taken for this call. Zero when it was blocked before a charge. */
     credits: integer("credits").default(0).notNull(),
     refunded: boolean("refunded").default(false).notNull(),
     promptTokens: integer("prompt_tokens"),
@@ -588,9 +588,9 @@ export const builderSettings = pgTable("builder_settings", {
   inputPricePerMillion: doublePrecision("input_price_per_million").default(0).notNull(),
   /** Fallback USD per 1 million output tokens when a model has no row in modelPrices. */
   outputPricePerMillion: doublePrecision("output_price_per_million").default(0).notNull(),
-  /** Per-model USD prices: { [modelId]: { input, output } } for 1 million tokens each. */
+  /** Per-model USD prices: { [modelId]: { input, output, cachedInput? } } for 1 million tokens each. */
   modelPrices: jsonb("model_prices")
-    .$type<Record<string, { input: number; output: number }>>()
+    .$type<Record<string, { input: number; output: number; cachedInput?: number }>>()
     .default({})
     .notNull(),
   updatedBy: integer("updated_by").references(() => users.id, { onDelete: "set null" }),
@@ -649,7 +649,7 @@ export const appPushTokens = pgTable(
   ]
 );
 
-/** One Ops push campaign — for Dreamera tracking (accepted / failed counts). */
+/** One Ops push campaign — for BuildDora tracking (accepted / failed counts). */
 export const appPushCampaigns = pgTable(
   "app_push_campaigns",
   {

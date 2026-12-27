@@ -45,6 +45,8 @@ export function BuilderProviderForm({
     const set = new Set<string>([
       ...modelsUsed,
       ...Object.keys(route.modelPrices),
+      "deepseek-v4.1-flash-1214",
+      "deepseek/deepseek-v4.1-flash-1214",
       route.plannerModel,
       route.builderModel,
     ])
@@ -184,8 +186,9 @@ export function BuilderProviderForm({
         <div>
           <p className="text-sm font-medium">Model token prices (USD per 1M)</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Each app is billed from the models that actually built it. Leave a model blank to use the default below. App cost is
-            the build cost times two.
+            Each app is billed from the models that actually built it. Leave a model blank to use the default below, or the
+            built-in DeepSeek v4.1 Flash 1214 peak rates ($0.30 input / $0.006 cached / $1.20 output per 1M) when that model
+            ran. App cost is the build cost times two.
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">

@@ -1,24 +1,31 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 
-import { and, desc, eq, ne, or } from "drizzle-orm"
+import { and, desc, eq, ne, or, sql } from "drizzle-orm"
 
 import { billingPayments, creditTransactions, db, users } from "@/db"
-import { endProPlan, grantPlanCredits } from "@/lib/billing/credits"
+import { endProPlan, grantPlanCredits, grantTopupCredits } from "@/lib/billing/credits"
 import {
   isPaidPlan,
   isPaidPlanId,
+  isTopupPackId,
   PLANS,
   STARTER_PACK_DAYS,
   STARTER_PACK_ID,
   STARTER_PACK_PRICE_NGN,
+  TOPUP_PACKS,
+  type CheckoutPlanId,
   type PaidPlanId,
   type PlanId,
+  type TopupPackId,
 } from "@/lib/plans"
 
-// Bachs hosted checkout for paid NGN subscriptions (Starter / Builder / Pro)
-// plus a one-time Starter launch pack (90 days, no auto-renew).
+// Bachs hosted checkout for paid USD monthly subscriptions (Starter / Pro / Agency)
+// plus optional one-time USD credit top-up packs.
+// Legacy NGN Builder subscriptions and in-flight Starter launch packs still fulfill.
 // https://docs.bachs.io/build/use-cases/saas-subscriptions
 // Money sent to Bachs is a decimal string. Access follows webhooks, not the redirect.
+
+const BILLING_CURRENCY = "USD"
 
 export class BillingError extends Error {
   constructor(
@@ -91,29 +98,69 @@ function appUrl(path: string) {
   return url.toString()
 }
 
+let billingSchemaReady: Promise<void> | null = null
+
+/** Adds the USD plan and top-up enum values when this build is ahead of the database. */
+async function ensureUsdBillingSchema() {
+  if (!billingSchemaReady) {
+    billingSchemaReady = (async () => {
+      await db.execute(sql`ALTER TYPE "public"."user_plan" ADD VALUE IF NOT EXISTS 'agency'`)
+      await db.execute(sql`ALTER TYPE "public"."credit_reason" ADD VALUE IF NOT EXISTS 'topup'`)
+    })().catch((error) => {
+      billingSchemaReady = null
+      throw error
+    })
+  }
+  await billingSchemaReady
+}
+
+function envId(name: string) {
+  return process.env[name]?.trim() || undefined
+}
+
 function config() {
   const apiKey = process.env.BACHS_API_KEY?.trim()
   const webhookSecret = process.env.BACHS_WEBHOOK_SECRET?.trim()
   const products: Record<PaidPlanId, string | undefined> = {
-    starter: process.env.BACHS_STARTER_PRODUCT_ID?.trim() || undefined,
-    builder: process.env.BACHS_BUILDER_PRODUCT_ID?.trim() || undefined,
-    pro: process.env.BACHS_PRO_PRODUCT_ID?.trim() || undefined,
+    starter: envId("BACHS_STARTER_PRODUCT_ID"),
+    builder: envId("BACHS_BUILDER_PRODUCT_ID"),
+    pro: envId("BACHS_PRO_PRODUCT_ID"),
+    agency: envId("BACHS_AGENCY_PRODUCT_ID"),
   }
-  const starterPackProductId = process.env.BACHS_STARTER_PACK_PRODUCT_ID?.trim() || undefined
-  if (!apiKey || !products.pro) throw new BillingError("Payments aren't set up on this server yet.", 503)
+  const legacyProducts = (
+    [
+      { plan: "starter" as const, productId: envId("BACHS_LEGACY_STARTER_PRODUCT_ID") ?? "" },
+      { plan: "builder" as const, productId: envId("BACHS_BUILDER_PRODUCT_ID") ?? "" },
+      { plan: "pro" as const, productId: envId("BACHS_LEGACY_PRO_PRODUCT_ID") ?? "" },
+    ] satisfies { plan: PaidPlanId; productId: string }[]
+  ).filter((row) => row.productId)
+  const topups: Record<TopupPackId, string | undefined> = {
+    "topup-100": envId("BACHS_TOPUP_100_PRODUCT_ID"),
+    "topup-300": envId("BACHS_TOPUP_300_PRODUCT_ID"),
+    "topup-800": envId("BACHS_TOPUP_800_PRODUCT_ID"),
+  }
+  const starterPackProductId = envId("BACHS_STARTER_PACK_PRODUCT_ID")
+  if (!apiKey || !(products.starter || products.pro || products.agency)) {
+    throw new BillingError("Payments aren't set up on this server yet.", 503)
+  }
   const configured = process.env.BACHS_API_URL?.trim().replace(/\/$/, "")
   const baseUrl = configured || (apiKey.startsWith("sk_live_") ? "https://api.bachs.io" : "https://sandbox-api.bachs.io")
   if (!apiKey.startsWith("sk_live_") && !apiKey.startsWith("sk_sandbox_") && !configured) {
     throw new BillingError("Payments aren't set up on this server yet.", 503)
   }
-  return { apiKey, webhookSecret, products, starterPackProductId, baseUrl }
+  return { apiKey, webhookSecret, products, legacyProducts, topups, starterPackProductId, baseUrl }
 }
 
 function isStarterPackMetadata(metadata: Record<string, unknown> | undefined | null) {
   return asString(metadata?.pack) === STARTER_PACK_ID
 }
 
-function productIdForPlan(plan: PaidPlanId) {
+function topupPackFromMetadata(metadata: Record<string, unknown> | undefined | null): TopupPackId | null {
+  const pack = asString(metadata?.topup) || asString(metadata?.pack)
+  return isTopupPackId(pack) ? pack : null
+}
+
+function productIdForPlan(plan: CheckoutPlanId) {
   const productId = config().products[plan]
   if (!productId) {
     throw new BillingError(`${PLANS[plan].name} checkout isn't set up on this server yet.`, 503)
@@ -121,11 +168,22 @@ function productIdForPlan(plan: PaidPlanId) {
   return productId
 }
 
+function productIdForTopup(pack: TopupPackId) {
+  const productId = config().topups[pack]
+  if (!productId) {
+    throw new BillingError("Credit top-up checkout isn't set up on this server yet.", 503)
+  }
+  return productId
+}
+
 function planFromProductId(productId: string | undefined | null): PaidPlanId | null {
   if (!productId) return null
-  const { products } = config()
+  const { products, legacyProducts } = config()
   for (const plan of Object.keys(products) as PaidPlanId[]) {
     if (products[plan] === productId) return plan
+  }
+  for (const row of legacyProducts) {
+    if (row.productId === productId) return row.plan
   }
   return null
 }
@@ -241,6 +299,7 @@ async function findUser(hints: { userId?: string; customerId?: string; subscript
 
 /** Saves the subscription Bachs sent. A repeated or older event changes nothing. */
 async function applySubscription(payload: SubscriptionPayload, eventAt: Date) {
+  await ensureUsdBillingSchema()
   const state = subscriptionFrom(payload)
   if (!state.subscriptionId) return
   const planFromProduct = planFromProductId(state.productId)
@@ -335,6 +394,7 @@ async function applySubscription(payload: SubscriptionPayload, eventAt: Date) {
 }
 
 async function applyInvoicePaid(invoice: InvoicePayload) {
+  await ensureUsdBillingSchema()
   const invoiceId = invoice.invoice_id
   if (!invoiceId) return
   const subscriptionId = invoice.subscription?.subscription_id || ""
@@ -384,7 +444,7 @@ async function recordPendingCheckout(userId: number, checkout: CheckoutSession) 
       reference: checkout.checkout_id,
       orderNo: slug && slug !== checkout.checkout_id ? slug : null,
       amount: decimalToMinor(checkout.amount),
-      currency: (checkout.currency || "NGN").toUpperCase(),
+      currency: (checkout.currency || BILLING_CURRENCY).toUpperCase(),
       status: "pending",
     })
     .onConflictDoNothing()
@@ -399,7 +459,8 @@ function checkoutCustomer(user: { stripeCustomerId: string | null; email: string
 }
 
 /** Where to send someone to subscribe, or to the portal when they already do. */
-export async function createCheckoutUrl(userId: number, plan: PaidPlanId = "pro") {
+export async function createCheckoutUrl(userId: number, plan: CheckoutPlanId = "starter") {
+  await ensureUsdBillingSchema()
   const user = await loadUser(userId)
   if (!user) throw new BillingError("Please sign in to continue.", 401)
   if (isPaidPlan(user.plan) && user.stripeCustomerId?.startsWith("cust_") && user.stripeSubscriptionId?.startsWith("sub_")) {
@@ -415,7 +476,7 @@ export async function createCheckoutUrl(userId: number, plan: PaidPlanId = "pro"
     body: JSON.stringify({
       product_cart: [{ product_id: productId, quantity: 1 }],
       customer: checkoutCustomer(user),
-      billing_currency: "NGN",
+      billing_currency: BILLING_CURRENCY,
       metadata: { user_id: String(user.id), plan },
       reference,
       ...(successUrl ? { success_url: successUrl } : {}),
@@ -423,6 +484,48 @@ export async function createCheckoutUrl(userId: number, plan: PaidPlanId = "pro"
     }),
   })
   return recordPendingCheckout(user.id, checkout)
+}
+
+/** One-time USD credit pack. Credits land on the permanent balance after webhook confirmation. */
+export async function createTopupCheckoutUrl(userId: number, pack: TopupPackId) {
+  await ensureUsdBillingSchema()
+  const user = await loadUser(userId)
+  if (!user) throw new BillingError("Please sign in to continue.", 401)
+  const productId = productIdForTopup(pack)
+  const reference = `topup_${pack}_${user.id}_${Date.now().toString(36)}_${randomBytes(3).toString("hex")}`
+  const successUrl = appUrl("/pricing")
+  const cancelUrl = appUrl("/pricing?checkout=cancel")
+  const checkout = await bachsFetch<CheckoutSession>("/v1/checkout-sessions", {
+    method: "POST",
+    idempotencyKey: reference,
+    body: JSON.stringify({
+      product_cart: [{ product_id: productId, quantity: 1 }],
+      customer: checkoutCustomer(user),
+      customer_creation: "always",
+      billing_currency: BILLING_CURRENCY,
+      metadata: { user_id: String(user.id), topup: pack, credits: String(TOPUP_PACKS[pack].credits) },
+      reference,
+      ...(successUrl ? { success_url: successUrl } : {}),
+      ...(cancelUrl ? { cancel_url: cancelUrl } : {}),
+    }),
+  })
+  return recordPendingCheckout(user.id, checkout)
+}
+
+async function applyTopup(userId: number, checkoutId: string, pack: TopupPackId, eventAt: Date, amount?: string, currency?: string) {
+  await ensureUsdBillingSchema()
+  await db
+    .update(billingPayments)
+    .set({
+      status: "success",
+      orderNo: `topup:${checkoutId}`,
+      paidAt: eventAt,
+      ...(amount ? { amount: decimalToMinor(amount) } : { amount: TOPUP_PACKS[pack].priceUsd * 100 }),
+      currency: (currency || BILLING_CURRENCY).toUpperCase(),
+    })
+    .where(and(eq(billingPayments.reference, checkoutId), ne(billingPayments.status, "success")))
+
+  await grantTopupCredits(userId, TOPUP_PACKS[pack].credits, `bachs:topup:${checkoutId}`)
 }
 
 /**
@@ -570,6 +673,11 @@ export async function confirmCheckout(userId: number, checkoutId: string) {
   if (!paid) return { status: "pending" as const }
 
   const subscriptionId = session.charge?.subscription_id || session.charge?.invoice?.subscription_id
+  const topupPack = topupPackFromMetadata(session.metadata)
+  if (topupPack && !subscriptionId) {
+    await applyTopup(userId, reference, topupPack, new Date(), session.amount, session.currency)
+    return { status: "success" as const, kind: "topup" as const }
+  }
   if (isStarterPackMetadata(session.metadata) && !subscriptionId) {
     const customerId = session.customer?.customer_id || session.customer?.id || null
     await applyStarterPack(userId, reference, new Date(), customerId)
@@ -592,7 +700,7 @@ export async function confirmCheckout(userId: number, checkoutId: string) {
   }
   const invoiceId = session.charge?.invoice?.invoice_id
   if (invoiceId) await grantPlanCredits(userId, user.plan, `bachs:${invoiceId}`)
-  return { status: "success" as const }
+  return { status: "success" as const, kind: "subscription" as const }
 }
 
 /**
@@ -600,6 +708,7 @@ export async function confirmCheckout(userId: number, checkoutId: string) {
  * A 5xx answer makes Bachs send the event again. A bad signature is not retried.
  */
 export async function handleBachsWebhook(raw: string, headers: Headers) {
+  await ensureUsdBillingSchema()
   const { webhookSecret } = config()
   if (!webhookSecret) throw new BillingError("Payments aren't set up on this server yet.", 503)
   const signature = headers.get("x-bachs-signature-v2")
@@ -635,6 +744,11 @@ export async function handleBachsWebhook(raw: string, headers: Headers) {
       if (!session) return
       const subscriptionId = session.charge?.subscription_id || session.charge?.invoice?.subscription_id
       const userId = Number(asString(session.metadata?.user_id))
+      const topupPack = topupPackFromMetadata(session.metadata)
+      if (topupPack && !subscriptionId && Number.isInteger(userId) && userId > 0) {
+        await applyTopup(userId, checkoutId, topupPack, eventAt, session.amount, session.currency)
+        return
+      }
       if (isStarterPackMetadata(session.metadata) && !subscriptionId && Number.isInteger(userId) && userId > 0) {
         const customerId = session.customer?.customer_id || session.customer?.id || null
         await applyStarterPack(userId, checkoutId, eventAt, customerId)

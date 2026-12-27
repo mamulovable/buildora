@@ -95,7 +95,7 @@ export default async function AdminOverviewPage() {
         </Panel>
 
         <div className="grid gap-4 xl:grid-cols-2">
-          <Panel title="Credits spent" action={<span className="text-xs text-muted-foreground">Dreamera credits</span>}>
+          <Panel title="Credits spent" action={<span className="text-xs text-muted-foreground">BuildDora credits</span>}>
             {creditsTotal === 0 ? (
               <EmptyNote>No credits spent in the last 14 days.</EmptyNote>
             ) : (
@@ -176,7 +176,7 @@ export default async function AdminOverviewPage() {
           <StatCard
             label="AI calls"
             value={aiToday.calls}
-            hint={`${aiToday.credits.toLocaleString()} Dreamera credits`}
+            hint={`${aiToday.credits.toLocaleString()} BuildDora credits`}
             href="/admin/ai"
           />
           <StatCard

@@ -508,7 +508,7 @@ const requestSecretSchema = z.object({
   reason: z.string().describe("One sentence why this app needs the key"),
 })
 
-/** Opens Powers → Supabase secret form. Dreamera Keys are retired. */
+/** Opens Powers → Supabase secret form. BuildDora Keys are retired. */
 const requestSecret = tool<typeof requestSecretSchema, PlannerContext>({
   name: "request_secret",
   description:
@@ -597,11 +597,11 @@ const requestPower = tool<typeof requestPowerSchema, PlannerContext>({
       supabase:
         "Tell them to click Connect with Supabase MCP, approve access in Supabase's UI, then pick a project if asked.",
       resend:
-        "Tell them to open Powers → Resend, paste an API key (re_…) and from email in Dreamera's connect UI (not in chat).",
+        "Tell them to open Powers → Resend, paste an API key (re_…) and from email in BuildDora's connect UI (not in chat).",
       brevo:
-        "Tell them to open Powers → Brevo, paste an API key and a verified sender email (domain DNS optional to start) in Dreamera's connect UI (not in chat). Prefer Brevo for customer broadcasts from App Ops.",
+        "Tell them to open Powers → Brevo, paste an API key and a verified sender email (domain DNS optional to start) in BuildDora's connect UI (not in chat). Prefer Brevo for customer broadcasts from App Ops.",
       paystack:
-        "Tell them to open Powers → Paystack, paste secret + public keys in Dreamera's connect UI (not in chat).",
+        "Tell them to open Powers → Paystack, paste secret + public keys in BuildDora's connect UI (not in chat).",
     }
     return `The Powers dialog is open for ${powerId} (${reason.trim() || "app feature"}). ${guides[powerId]} After it's connected, call update_app so screens use "@/lib/powers".`
   },
@@ -616,7 +616,7 @@ const fetchDocsSchema = z.object({
 const enableInbox = tool<z.ZodObject<Record<string, never>>, PlannerContext>({
   name: "enable_inbox",
   description:
-    "Turn on Dreamera's in-app inbox (bell + /inbox) so the owner can post from App Ops. Use when they ask to enable in-app notifications or owner messages. Do not add a Notifications tab or invent a local notifications table.",
+    "Turn on BuildDora's in-app inbox (bell + /inbox) so the owner can post from App Ops. Use when they ask to enable in-app notifications or owner messages. Do not add a Notifications tab or invent a local notifications table.",
   parameters: z.object({}),
   async execute(_input, runContext) {
     const ctx = runContext!.context

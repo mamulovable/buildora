@@ -100,7 +100,7 @@ type ExpoTicket = {
   details?: { error?: string }
 }
 
-/** Send a push to every registered device for the project. Tracks the campaign in Dreamera. */
+/** Send a push to every registered device for the project. Tracks the campaign in BuildDora. */
 export async function broadcastPush(
   projectId: string,
   input: { title: string; body: string }
