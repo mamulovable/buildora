@@ -1,7 +1,7 @@
 "use client"
 
 import { ClosingCta, HeroIntro, StorySections } from "@/components/home/landing-sections"
-import { HeroDemo } from "@/components/home/hero-demo"
+import { HeroWorkspaceMockup } from "@/components/home/hero-workspace-mockup"
 import { ProjectsSection } from "@/components/home/projects-section"
 import { PromptComposer } from "@/components/home/prompt-composer"
 import { SiteFooter } from "@/components/home/site-footer"
@@ -37,7 +37,7 @@ export function HomeContent() {
       <main className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <section className="pt-14 pb-6 sm:pt-20">
           <HeroIntro />
-          <HeroDemo />
+          <HeroWorkspaceMockup />
         </section>
 
         <section id="composer" className="scroll-mt-28 pt-16 pb-6 sm:pt-20">
