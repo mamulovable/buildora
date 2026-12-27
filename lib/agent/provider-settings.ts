@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm"
 
 import { builderSettings, db } from "@/db"
-import type { ModelPriceBook, ModelTokenPrice } from "@/lib/token-cost"
+import { withBuiltinModelPrices, type ModelPriceBook, type ModelTokenPrice } from "@/lib/token-cost"
 
 export const AI_PROVIDERS = ["cloudhike", "gemini", "openrouter"] as const
 export type AiProviderName = (typeof AI_PROVIDERS)[number]
@@ -126,8 +126,9 @@ function readModelPrices(value: unknown): ModelPriceBook {
     if (!MODEL_PATTERN.test(model) || !entry || typeof entry !== "object" || Array.isArray(entry)) continue
     const input = pricePerMillion((entry as { input?: number }).input)
     const output = pricePerMillion((entry as { output?: number }).output)
-    if (input === 0 && output === 0) continue
-    book[model] = { input, output }
+    const cachedInput = pricePerMillion((entry as { cachedInput?: number }).cachedInput)
+    if (input === 0 && output === 0 && cachedInput === 0) continue
+    book[model] = cachedInput > 0 ? { input, output, cachedInput } : { input, output }
   }
   return book
 }
@@ -174,7 +175,7 @@ function routeFrom(row: {
     builderModel: chosen.builder || base.builder,
     inputPricePerMillion: pricePerMillion(row?.inputPricePerMillion),
     outputPricePerMillion: pricePerMillion(row?.outputPricePerMillion),
-    modelPrices: readModelPrices(row?.modelPrices),
+    modelPrices: withBuiltinModelPrices(readModelPrices(row?.modelPrices)),
     overrides,
     ready: {
       cloudhike: providerReady("cloudhike"),
@@ -242,8 +243,10 @@ export function parseModelPrices(value: unknown): ModelPriceBook {
     }
     const input = tokenPricePerMillion((entry as { input?: unknown }).input)
     const output = tokenPricePerMillion((entry as { output?: unknown }).output)
-    if (input === 0 && output === 0) continue
-    book[model] = { input, output }
+    const cachedRaw = (entry as { cachedInput?: unknown }).cachedInput
+    const cachedInput = cachedRaw == null || cachedRaw === "" ? 0 : tokenPricePerMillion(cachedRaw)
+    if (input === 0 && output === 0 && cachedInput === 0) continue
+    book[model] = cachedInput > 0 ? { input, output, cachedInput } : { input, output }
   }
   return book
 }

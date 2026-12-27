@@ -15,9 +15,9 @@ import {
   SCREEN_CREDITS,
   buildCost,
   isPaidPlan,
+  monthlyCreditsFor,
   suggestedUpgradePlan,
-  utcWeekKey,
-  weeklyCreditsFor,
+  utcMonthKey,
   type CreditReason,
   type PaidPlanId,
   type PlanId,
@@ -280,6 +280,7 @@ async function tokenCreditsForBuild(buildId: string) {
     .select({
       model: builderCalls.model,
       inputTokens: sql<number>`coalesce(sum(${builderCalls.inputTokens}), 0)::int`,
+      cachedInputTokens: sql<number>`coalesce(sum(${builderCalls.cachedInputTokens}), 0)::int`,
       outputTokens: sql<number>`coalesce(sum(${builderCalls.outputTokens}), 0)::int`,
       calls: sql<number>`count(*)::int`,
     })
@@ -290,7 +291,12 @@ async function tokenCreditsForBuild(buildId: string) {
   if (callCount === 0) return { credits: 0, metered: true as const }
   const route = await readBuilderRoute()
   const credits = creditsFromModelUsage(
-    rows.map((row) => ({ model: row.model, inputTokens: row.inputTokens, outputTokens: row.outputTokens })),
+    rows.map((row) => ({
+      model: row.model,
+      inputTokens: row.inputTokens,
+      cachedInputTokens: row.cachedInputTokens,
+      outputTokens: row.outputTokens,
+    })),
     route.modelPrices,
     { input: route.inputPricePerMillion, output: route.outputPricePerMillion }
   )
@@ -455,31 +461,27 @@ export async function grantPeriodCredits(userId: number, amount: number, referen
 }
 
 /**
- * Adds this week's credits onto the period pool so unused credits roll within
- * the month. Caps the pool at ~4 weeks. Idempotent per UTC week.
- * Returns how many credits were actually added.
+ * Paid plans: once per UTC month, raise the period pool up to the plan allotment
+ * if this month has not already been filled. Invoice renewals still reset the
+ * pool through grantPlanCredits. Idempotent per `monthly:{userId}:{YYYY-MM}`.
  */
-export async function ensureWeeklyCredits(userId: number, plan: PlanId) {
+export async function ensureMonthlyCredits(userId: number, plan: PlanId) {
   if (!isPaidPlan(plan)) return 0
-  const weekly = weeklyCreditsFor(plan)
-  if (weekly <= 0) return 0
-  const week = utcWeekKey()
-  const monthCap = weekly * 4
+  const monthly = monthlyCreditsFor(plan)
+  if (monthly <= 0) return 0
+  const month = utcMonthKey()
 
   return db.transaction(async (tx) => {
     const [user] = await tx.select().from(users).where(eq(users.id, userId)).for("update")
-    const room = Math.max(0, monthCap - user.monthlyCredits)
-    const add = Math.min(weekly, room)
-    // Still record the week even when the pool is already at the monthly cap,
-    // so we don't retry-add every request.
+    const add = Math.max(0, monthly - user.monthlyCredits)
     const saved = await tx
       .insert(creditTransactions)
       .values({
         userId,
         amount: add,
         balanceAfter: user.credits + user.monthlyCredits + add,
-        reason: "weekly",
-        reference: `weekly:${userId}:${week}`,
+        reason: "renewal",
+        reference: `monthly:${userId}:${month}`,
       })
       .onConflictDoNothing()
       .returning({ id: creditTransactions.id })
@@ -491,17 +493,20 @@ export async function ensureWeeklyCredits(userId: number, plan: PlanId) {
   })
 }
 
+/** @deprecated Paid plans now use ensureMonthlyCredits. */
+export async function ensureWeeklyCredits(userId: number, plan: PlanId) {
+  return ensureMonthlyCredits(userId, plan)
+}
+
 /**
- * First fill after checkout, or reset on invoice renewal: start the period with
- * one week's credits (further weeks add via ensureWeeklyCredits).
+ * First fill after checkout, or reset on invoice renewal: replace the period
+ * pool with this plan's monthly credits.
  */
 export async function grantPlanCredits(userId: number, plan: PaidPlanId, reference: string) {
-  const weekly = weeklyCreditsFor(plan)
-  const week = utcWeekKey()
-  // Renewal resets leftover period credits, then opens this week.
-  const reset = await grantPeriodCredits(userId, weekly, reference, "renewal")
+  const monthly = monthlyCreditsFor(plan)
+  const month = utcMonthKey()
+  const reset = await grantPeriodCredits(userId, monthly, reference, "renewal")
   if (!reset) return
-  // Mark this week as already granted so ensureWeeklyCredits won't double-add.
   const [user] = await db.select().from(users).where(eq(users.id, userId))
   if (!user) return
   await db
@@ -510,10 +515,32 @@ export async function grantPlanCredits(userId: number, plan: PaidPlanId, referen
       userId,
       amount: 0,
       balanceAfter: user.credits + user.monthlyCredits,
-      reason: "weekly",
-      reference: `weekly:${userId}:${week}`,
+      reason: "renewal",
+      reference: `monthly:${userId}:${month}`,
     })
     .onConflictDoNothing()
+}
+
+/** Adds a one-time top-up to permanent credits. Idempotent per checkout reference. */
+export async function grantTopupCredits(userId: number, amount: number, reference: string) {
+  if (amount <= 0) return false
+  return db.transaction(async (tx) => {
+    const [user] = await tx.select().from(users).where(eq(users.id, userId)).for("update")
+    const saved = await tx
+      .insert(creditTransactions)
+      .values({
+        userId,
+        amount,
+        balanceAfter: user.credits + user.monthlyCredits + amount,
+        reason: "topup",
+        reference,
+      })
+      .onConflictDoNothing()
+      .returning({ id: creditTransactions.id })
+    if (saved.length === 0) return false
+    await tx.update(users).set({ credits: user.credits + amount }).where(eq(users.id, userId))
+    return true
+  })
 }
 
 /** @deprecated Prefer grantPlanCredits — kept for older Bachs call sites during the switch. */

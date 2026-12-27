@@ -112,14 +112,14 @@ export function SecretsDialog({
           <div className="min-w-0 space-y-0.5">
             <DialogTitle className="text-base font-semibold tracking-tight">External API keys</DialogTitle>
             <DialogDescription>
-              Keys stay encrypted on Dreamera. Your app calls them through Dreamera so the key never ships in the app.
+              Keys stay encrypted on BuildDora. Your app calls them through BuildDora so the key never ships in the app.
             </DialogDescription>
           </div>
         </DialogHeader>
 
         {request ? (
           <p className="rounded-lg bg-brand/10 px-3 py-2 text-sm text-brand-dark">
-            Dreamera needs <span className="font-semibold">{request.name}</span>
+            BuildDora needs <span className="font-semibold">{request.name}</span>
             {request.label ? ` (${request.label})` : ""}. Paste it below — never in the chat.
           </p>
         ) : null}

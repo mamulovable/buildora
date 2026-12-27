@@ -12,8 +12,8 @@ import {
   FREE_SIGNUP_CREDITS,
   PLANS,
   isPaidPlan,
+  monthlyCreditsFor,
   suggestedUpgradePlan,
-  weeklyCreditsFor,
 } from "@/lib/plans"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -23,7 +23,7 @@ import { Progress } from "@/components/ui/progress"
 export function PlanUsage({ user, projectCount }: { user: SessionUser; projectCount: number }) {
   const paid = isPaidPlan(user.plan)
   const { maxProjects } = PLANS[user.plan]
-  const allowance = paid ? weeklyCreditsFor(user.plan) : FREE_SIGNUP_CREDITS + FREE_DAILY_MONTHLY_CAP
+  const allowance = paid ? monthlyCreditsFor(user.plan) : FREE_SIGNUP_CREDITS + FREE_DAILY_MONTHLY_CAP
   const low = user.credits < EDIT_CREDITS
   const projectsFull = maxProjects !== null && projectCount >= maxProjects
   const periodEnd = user.currentPeriodEnd && format(new Date(user.currentPeriodEnd), "MMM d")
@@ -53,8 +53,8 @@ export function PlanUsage({ user, projectCount }: { user: SessionUser; projectCo
             : !paid
               ? `${FREE_DAILY_CREDITS} free credits drip each day (up to ${FREE_DAILY_MONTHLY_CAP}/mo). Permanent credits never expire.`
               : user.cancelAtPeriodEnd
-                ? `Weekly credits end with ${PLANS[user.plan].name} on ${periodEnd}.`
-                : `${weeklyCreditsFor(user.plan)} credits refill each week (unused roll until month end). Plan renews ${periodEnd ? `on ${periodEnd}` : "monthly"}.`}
+                ? `Monthly credits end with ${PLANS[user.plan].name} on ${periodEnd}.`
+                : `${monthlyCreditsFor(user.plan).toLocaleString()} credits refill each month. Plan renews ${periodEnd ? `on ${periodEnd}` : "monthly"}.`}
         </p>
       </div>
 
@@ -69,7 +69,7 @@ export function PlanUsage({ user, projectCount }: { user: SessionUser; projectCo
         </p>
       </div>
 
-      {user.plan === "pro" ? (
+      {user.plan === "agency" ? (
         <Button variant="outline" className="h-10 rounded-full px-4" render={<Link href="/pricing" />} nativeButton={false}>
           Manage plan
           <ArrowRightIcon />

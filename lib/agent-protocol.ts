@@ -393,7 +393,7 @@ export type AgentEvent =
   | { type: "screen"; screen: ProjectScreen }
   | { type: "code-delta"; screenId: string; delta: string }
   | { type: "backend"; backend: BackendStatus }
-  /** @deprecated Dreamera Keys — kept so old streams don't break. Prefer power-secret-request. */
+  /** @deprecated BuildDora Keys — kept so old streams don't break. Prefer power-secret-request. */
   | { type: "secret-request"; name: string; label: string }
   /** Opens the Powers dialog focused on one Power (supabase | resend | brevo | paystack). */
   | { type: "power-request"; powerId: "supabase" | "resend" | "brevo" | "paystack" }

@@ -8,21 +8,19 @@ import { format } from "date-fns"
 import { useAuth } from "@/lib/auth-client"
 import {
   PLANS,
-  STARTER_PACK_ID,
-  approxMonthlyCredits,
   isPaidPlan,
+  monthlyCreditsFor,
   nativePublishFeature,
   planPriceLabel,
-  starterPackPriceLabel,
   suggestedUpgradePlan,
-  weeklyCreditsFor,
-  type PaidPlanId,
+  type CheckoutPlanId,
+  type TopupPackId,
   type UpgradeReason,
 } from "@/lib/plans"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
-const REASONS: Record<UpgradeReason, { icon: LucideIcon; title: string; description: (next: PaidPlanId) => string }> = {
+const REASONS: Record<UpgradeReason, { icon: LucideIcon; title: string; description: (next: CheckoutPlanId) => string }> = {
   projects: {
     icon: FolderPlusIcon,
     title: "You've used your project slots",
@@ -36,17 +34,15 @@ const REASONS: Record<UpgradeReason, { icon: LucideIcon; title: string; descript
   credits: {
     icon: CoinsIcon,
     title: "You're out of credits",
-    description: (next) => `Upgrade to ${PLANS[next].name} for ${weeklyCreditsFor(next)} credits every week.`,
+    description: (next) => `Upgrade to ${PLANS[next].name} for ${monthlyCreditsFor(next).toLocaleString()} credits every month.`,
   },
   "native-publish": {
     icon: SmartphoneIcon,
     title: "Unlock this native export",
     description: (next) =>
       next === "starter"
-        ? "Starter exports Android .apk. Builder adds Google Play (.aab). Pro adds iOS. You can still publish as a website on Free."
-        : next === "builder"
-          ? "Builder exports Android .apk and .aab for Google Play. Pro adds iOS .ipa."
-          : "Pro exports Android and iOS builds for Google Play and the App Store.",
+        ? "Starter exports Android .apk. Pro and Agency add Google Play (.aab) and iOS. You can still publish as a website on Free."
+        : "Pro and Agency export Android and iOS builds for Google Play and the App Store.",
   },
 }
 
@@ -56,7 +52,7 @@ export function useBillingRedirect() {
   const [error, setError] = React.useState<string | null>(null)
 
   const redirect = React.useCallback(
-    async (action: "upgrade" | "manage", plan?: PaidPlanId, options?: { pack?: typeof STARTER_PACK_ID }) => {
+    async (action: "upgrade" | "manage" | "topup", plan?: CheckoutPlanId, options?: { topup?: TopupPackId }) => {
       setPending(true)
       setError(null)
       const response = await fetch("/api/billing", {
@@ -65,7 +61,7 @@ export function useBillingRedirect() {
         body: JSON.stringify({
           action,
           ...(plan ? { plan } : {}),
-          ...(options?.pack ? { pack: options.pack } : {}),
+          ...(options?.topup ? { topup: options.topup } : {}),
         }),
       }).catch(() => null)
       const body = await response?.json().catch(() => null)
@@ -110,11 +106,11 @@ export function UpgradeDialogProvider({ children }: { children: React.ReactNode 
 function UpgradeDialog({ reason, open, onOpenChange }: { reason: UpgradeReason; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { user } = useAuth()
   const { redirect, pending, error } = useBillingRedirect()
-  const nextPlan: PaidPlanId = suggestedUpgradePlan(user?.plan ?? "free")
+  const nextPlan: CheckoutPlanId = suggestedUpgradePlan(user?.plan ?? "free")
   const { icon: Icon, title, description } = REASONS[reason]
-  const onTopTier = user && isPaidPlan(user.plan) && (user.plan === "pro" || (reason !== "native-publish" && user.plan === nextPlan))
+  const onTopTier = user && isPaidPlan(user.plan) && (user.plan === "agency" || (reason !== "native-publish" && user.plan === nextPlan))
 
-  if (onTopTier || (user?.plan === "pro" && reason === "credits")) {
+  if (onTopTier || ((user?.plan === "agency" || user?.plan === "pro") && reason === "credits")) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="gap-5 rounded-3xl p-6 sm:max-w-sm">
@@ -122,15 +118,15 @@ function UpgradeDialog({ reason, open, onOpenChange }: { reason: UpgradeReason; 
             <span className="mb-1 flex size-12 items-center justify-center rounded-2xl bg-linear-to-br from-brand/15 to-brand-accent/15 text-brand">
               <CoinsIcon className="size-5" />
             </span>
-            <DialogTitle className="text-lg font-semibold tracking-tight">You&apos;ve used this week&apos;s credits</DialogTitle>
+            <DialogTitle className="text-lg font-semibold tracking-tight">You&apos;ve used this month&apos;s credits</DialogTitle>
             <DialogDescription>
               {user?.currentPeriodEnd && !user.cancelAtPeriodEnd && isPaidPlan(user.plan)
-                ? `You'll get ${weeklyCreditsFor(user.plan)} more at the next weekly refill (unused credits roll until month end). Your plan renews on ${format(new Date(user.currentPeriodEnd), "MMMM d")}.`
+                ? `You'll get ${monthlyCreditsFor(user.plan).toLocaleString()} more when your plan renews on ${format(new Date(user.currentPeriodEnd), "MMMM d")}. You can also buy a top-up pack.`
                 : "You don't have enough credits left for this."}
             </DialogDescription>
           </DialogHeader>
           <Button variant="outline" className="h-10 rounded-full" render={<Link href="/pricing" />} nativeButton={false} onClick={() => onOpenChange(false)}>
-            See plans
+            See plans and top-ups
           </Button>
         </DialogContent>
       </Dialog>
@@ -138,7 +134,7 @@ function UpgradeDialog({ reason, open, onOpenChange }: { reason: UpgradeReason; 
   }
 
   const highlights = [
-    `${weeklyCreditsFor(nextPlan)} credits every week (~${approxMonthlyCredits(nextPlan)}/mo)`,
+    `${monthlyCreditsFor(nextPlan).toLocaleString()} credits every month`,
     PLANS[nextPlan].maxProjects === null ? "Unlimited projects" : `Up to ${PLANS[nextPlan].maxProjects} projects`,
     `Up to ${PLANS[nextPlan].maxScreens} screens per project`,
     nativePublishFeature(nextPlan) || "Publish as a website",
@@ -185,19 +181,13 @@ function UpgradeDialog({ reason, open, onOpenChange }: { reason: UpgradeReason; 
                   void redirect("manage", nextPlan)
                   return
                 }
-                if (nextPlan === "starter") {
-                  void redirect("upgrade", "starter", { pack: STARTER_PACK_ID })
-                  return
-                }
                 void redirect("upgrade", nextPlan)
               }}
             >
               {pending ? <Loader2Icon className="animate-spin" /> : <SparklesIcon />}
               {isPaidPlan(user?.plan ?? "free")
                 ? `Change to ${PLANS[nextPlan].name}`
-                : nextPlan === "starter"
-                  ? `Starter launch pack — ${starterPackPriceLabel()} / 3 months`
-                  : `Join ${PLANS[nextPlan].name} for ${planPriceLabel(nextPlan)}/month`}
+                : `Join ${PLANS[nextPlan].name} for ${planPriceLabel(nextPlan)}/month`}
             </Button>
             <Button variant="ghost" className="h-10 w-full rounded-full text-muted-foreground" render={<Link href="/pricing" />} nativeButton={false} onClick={() => onOpenChange(false)}>
               Compare plans

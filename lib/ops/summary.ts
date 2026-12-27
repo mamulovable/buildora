@@ -46,7 +46,7 @@ export type OpsSummary = {
   broadcastRecipients: number
   /** Devices that registered an Expo push token. */
   pushDevices: number
-  /** Recent Ops push campaigns for tracking in Dreamera. */
+  /** Recent Ops push campaigns for tracking in BuildDora. */
   pushCampaigns: {
     id: string
     title: string

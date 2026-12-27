@@ -1,4 +1,4 @@
-/** Edge Function source Dreamera deploys into the user's Supabase project for third-party APIs. */
+/** Edge Function source BuildDora deploys into the user's Supabase project for third-party APIs. */
 
 export const DREAMERA_EXTERNAL_FUNCTION_SLUG = "dreamera-external"
 

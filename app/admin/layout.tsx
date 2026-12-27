@@ -5,7 +5,7 @@ import { requireAdminPage } from "@/lib/admin"
 export const dynamic = "force-dynamic"
 
 export const metadata = {
-  title: "Admin — Dreamera",
+  title: "Admin — BuildDora",
   robots: { index: false, follow: false },
 }
 

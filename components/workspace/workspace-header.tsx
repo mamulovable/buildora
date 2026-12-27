@@ -97,7 +97,7 @@ export function WorkspaceHeader({
 
   return (
     <header className="relative z-20 flex h-12 shrink-0 items-center gap-2 border-b border-border/60 bg-background/80 px-3 backdrop-blur-xl sm:gap-3 sm:px-4">
-      <Link href="/" aria-label="Dreamera home" className="shrink-0 rounded-xl">
+      <Link href="/" aria-label="BuildDora home" className="shrink-0 rounded-xl">
         <Logo showText={false} className="size-8 rounded-full" />
       </Link>
 

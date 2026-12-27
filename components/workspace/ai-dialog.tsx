@@ -95,7 +95,7 @@ export function AiDialog({
 
         <p className="text-xs leading-relaxed text-muted-foreground">
           You have {credits.toLocaleString()} credits. A published copy of this app spends the same balance, up to {AI_DAILY_CREDIT_CAP} AI credits a day.
-          Dreamera keeps the provider keys. This app never sees them.
+          BuildDora keeps the provider keys. This app never sees them.
         </p>
 
         {error && (
@@ -106,7 +106,7 @@ export function AiDialog({
 
         {availability && !ready ? (
           <p role="status" className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
-            AI isn&apos;t set up on this Dreamera server yet.
+            AI isn&apos;t set up on this BuildDora server yet.
           </p>
         ) : enabled ? (
           <div className="flex items-center justify-between gap-3">

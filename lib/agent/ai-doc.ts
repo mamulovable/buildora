@@ -49,7 +49,7 @@ export function aiPlannerSection(ai: AppAiAvailability) {
     ? "allowed. Screens may call askAi, speakText, transcribeAudio, and analyzeImage from @/lib/ai."
     : "not allowed. Tell them to click Allow AI at the top of the workspace. You cannot turn it on, and you never ask for an API key."
   return `# AI features
-Dreamera AI is one switch for this app. The person clicks Allow AI once. Their credits pay for it, up to ${AI_DAILY_CREDIT_CAP} credits a day. The provider keys stay on the server.
+BuildDora AI is one switch for this app. The person clicks Allow AI once. Their credits pay for it, up to ${AI_DAILY_CREDIT_CAP} credits a day. The provider keys stay on the server.
 - Right now AI is ${state}
 - Jobs: ${jobs.join("; ")}.
 - Match the job to the screen, not to the words "AI" or "AI powered". A written chat, rewrite, summary, or answer the person reads uses askAi. Text to speech, read aloud, narrate, or speak what they typed uses speakText and not askAi. Speech to text, dictation, or a recording uses useVoiceNote and then transcribeAudio. An answer about a picture uses analyzeImage. A voice assistant that replies in text is transcribeAudio and then askAi. One that replies out loud is transcribeAudio and then speakText. Say which of these the screen should use inside the builder's request, and name the functions. The builder has the exact signatures and must not call a provider itself.

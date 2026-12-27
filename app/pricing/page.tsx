@@ -11,21 +11,18 @@ import {
   FREE_DAILY_CREDITS,
   FREE_DAILY_MONTHLY_CAP,
   IMAGE_CREDITS,
+  PLAN_MONTHLY_CREDITS,
   PLAN_TURN_CREDITS,
-  PLAN_WEEKLY_CREDITS,
   PLANS,
   SCREEN_CREDITS,
   SMALL_APP_CREDITS,
-  STARTER_PACK_DAYS,
-  formatNgnPrice,
   planPriceLabel,
-  starterPackPriceLabel,
 } from "@/lib/plans"
 import { getCurrentUser } from "@/lib/session"
 
 export const metadata: Metadata = {
   title: "Pricing — BuildDora",
-  description: "Start free in naira. Starter, Builder, and Pro plans with weekly credit refills for building apps with AI.",
+  description: "Start free. Starter, Pro, and Agency monthly USD plans with credits for building apps with AI.",
 }
 
 const CREDIT_COSTS = [
@@ -41,12 +38,13 @@ const QUESTIONS = [
     answer: `Plan and Build mode messages cost ${PLAN_TURN_CREDITS} credit each. When a build starts we reserve ${SCREEN_CREDITS} credits per new screen and ${EDIT_CREDITS} per edit round, then settle to the real model work — complex apps cost more than simple ones. Unused reserve comes back; Chat mode is free.`,
   },
   {
-    question: "How do weekly credits work?",
-    answer: `Paid plans are priced monthly in naira (${planPriceLabel("starter")} / ${planPriceLabel("builder")} / ${planPriceLabel("pro")}). Credits refill every UTC week — Starter ${PLAN_WEEKLY_CREDITS.starter}, Builder ${PLAN_WEEKLY_CREDITS.builder}, Pro ${PLAN_WEEKLY_CREDITS.pro} — and unused credits roll until month end. Free gets ${FREE_DAILY_CREDITS}/day (up to ${FREE_DAILY_MONTHLY_CAP}/mo) that never expire, with up to ${PLANS.free.maxScreens} screens per project.`,
+    question: "How do monthly credits work?",
+    answer: `Paid plans are priced monthly in USD (${planPriceLabel("starter")} / ${planPriceLabel("pro")} / ${planPriceLabel("agency")}). Credits refill each billing month — Starter ${PLAN_MONTHLY_CREDITS.starter}, Pro ${PLAN_MONTHLY_CREDITS.pro}, Agency ${PLAN_MONTHLY_CREDITS.agency.toLocaleString()}. Free gets ${FREE_DAILY_CREDITS}/day (up to ${FREE_DAILY_MONTHLY_CAP}/mo) that never expire, with up to ${PLANS.free.maxScreens} screens per project.`,
   },
   {
-    question: "What is the Starter launch pack?",
-    answer: `Pay ${starterPackPriceLabel()} once for ${STARTER_PACK_DAYS} days of Starter — same weekly credits and limits, no auto-renew. When the pack ends you move to Free (or upgrade to a monthly plan). You can also subscribe to Starter monthly at ${planPriceLabel("starter")}/mo.`,
+    question: "What are credit top-up packs?",
+    answer:
+      "If you run out before the next renewal, you can buy an optional one-time USD pack. Those credits go on your permanent balance after Bachs confirms payment, and they never expire.",
   },
   {
     question: "Can I downgrade at any time?",
@@ -55,7 +53,7 @@ const QUESTIONS = [
   {
     question: "Can I publish on Free or Starter?",
     answer:
-      "Every plan can publish as a website. Starter also exports Android .apk. Builder adds Google Play (.aab). Pro adds iOS .ipa for the App Store.",
+      "Every plan can publish as a website. Starter also exports Android .apk. Pro and Agency add Google Play (.aab) and iOS .ipa for the App Store.",
   },
 ]
 
@@ -79,9 +77,9 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
         <main className="relative mx-auto max-w-6xl px-4 pb-24 sm:px-6">
           <section className="mx-auto max-w-2xl pt-14 pb-10 text-center sm:pt-20">
-            <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Simple pricing in naira</h1>
+            <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Simple pricing in USD</h1>
             <p className="mt-5 text-base text-pretty text-muted-foreground sm:text-lg">
-              Start free from {formatNgnPrice(0)}. Paid plans from {planPriceLabel("starter")}/month — usage refills every week.
+              Start free. Paid plans from {planPriceLabel("starter")}/month — monthly credits for building apps and websites.
             </p>
           </section>
 

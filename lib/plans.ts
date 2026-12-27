@@ -3,11 +3,16 @@
 import type { AppPlan } from "@/lib/agent-protocol"
 import { APP_BUILD_FORMATS, type AppBuildFormat } from "@/lib/publish-protocol"
 
-export const PLAN_IDS = ["free", "starter", "builder", "pro"] as const
+export const PLAN_IDS = ["free", "starter", "builder", "pro", "agency"] as const
 export type PlanId = (typeof PLAN_IDS)[number]
 
-export const PAID_PLAN_IDS = ["starter", "builder", "pro"] as const
+/** Paid plans that can still exist on a user row, including the legacy NGN Builder tier. */
+export const PAID_PLAN_IDS = ["starter", "builder", "pro", "agency"] as const
 export type PaidPlanId = (typeof PAID_PLAN_IDS)[number]
+
+/** Plans offered on the homepage, /pricing, and new Bachs checkouts. */
+export const CHECKOUT_PLAN_IDS = ["starter", "pro", "agency"] as const
+export type CheckoutPlanId = (typeof CHECKOUT_PLAN_IDS)[number]
 
 export function isPaidPlan(plan: PlanId): plan is PaidPlanId {
   return plan !== "free"
@@ -21,16 +26,19 @@ export function isPaidPlanId(value: unknown): value is PaidPlanId {
   return typeof value === "string" && (PAID_PLAN_IDS as readonly string[]).includes(value)
 }
 
+export function isCheckoutPlanId(value: unknown): value is CheckoutPlanId {
+  return typeof value === "string" && (CHECKOUT_PLAN_IDS as readonly string[]).includes(value)
+}
+
 /**
- * Credit economics (Nigeria-first, Tensor-style ladder):
- * - 1 credit ≈ ₦200 of billed app value (~$0.13 at ₦1,500/$).
+ * Credit economics:
+ * - 1 credit ≈ $0.10 of billed app value.
  * - App value is 2× provider LLM cost.
- * - Paid plans are priced monthly in NGN; usage credits refill every UTC week.
+ * - Paid plans are priced monthly in USD; usage credits refill each billing month.
  * - Builds reserve a screen/edit floor, then settle to token-based actual.
  */
 export const NGN_PER_USD = 1500
-export const CREDIT_NGN_VALUE = 200
-export const CREDIT_USD_VALUE = CREDIT_NGN_VALUE / NGN_PER_USD
+export const CREDIT_USD_VALUE = 0.1
 export const CREDIT_COST_MARKUP = 2
 
 /** Welcome credits on signup (never expire). Daily free drip tops this up. */
@@ -41,70 +49,107 @@ export const FREE_DAILY_CREDITS = 5
 export const FREE_DAILY_MONTHLY_CAP = 30
 
 /**
- * Weekly credit refill for each paid plan (Tensor-style).
- * Unused credits roll within the billing month (capped at ~4 weeks).
+ * Monthly credit grant for each paid plan.
+ * Unused monthly credits are replaced at the next invoice, not rolled forever.
+ * `builder` is the legacy NGN middle tier and keeps a paid allotment for existing subscribers.
  */
-export const PLAN_WEEKLY_CREDITS: Record<PaidPlanId, number> = {
-  starter: 8,
-  builder: 20,
-  pro: 40,
+export const PLAN_MONTHLY_CREDITS: Record<PaidPlanId, number> = {
+  starter: 150,
+  builder: 400,
+  pro: 400,
+  agency: 1_000,
 }
 
-/** Monthly subscription price in naira. */
-export const PLAN_PRICE_NGN: Record<PaidPlanId, number> = {
-  starter: 2_000,
-  builder: 5_000,
-  pro: 10_000,
+/** Monthly subscription price in USD for plans currently sold. */
+export const PLAN_PRICE_USD: Record<CheckoutPlanId, number> = {
+  starter: 19,
+  pro: 39,
+  agency: 99,
 }
 
 /**
- * One-time Starter launch pack: pay once, Starter access for 90 days, no auto-renew.
- * Metadata key on Bachs checkout: pack=starter-3mo.
+ * One-time Starter launch pack kept so in-flight NGN checkouts can still fulfill.
+ * Hidden from the homepage and /pricing.
  */
 export const STARTER_PACK_PRICE_NGN = 3_999
 export const STARTER_PACK_DAYS = 90
 export const STARTER_PACK_ID = "starter-3mo" as const
 
-export function starterPackPriceLabel() {
-  return process.env.NEXT_PUBLIC_STARTER_PACK_PRICE_LABEL?.trim() || formatNgnPrice(STARTER_PACK_PRICE_NGN)
+export const TOPUP_PACK_IDS = ["topup-100", "topup-300", "topup-800"] as const
+export type TopupPackId = (typeof TOPUP_PACK_IDS)[number]
+
+export const TOPUP_PACKS: Record<
+  TopupPackId,
+  { id: TopupPackId; credits: number; priceUsd: number; name: string }
+> = {
+  "topup-100": { id: "topup-100", credits: 100, priceUsd: 9, name: "100 credits" },
+  "topup-300": { id: "topup-300", credits: 300, priceUsd: 24, name: "300 credits" },
+  "topup-800": { id: "topup-800", credits: 800, priceUsd: 59, name: "800 credits" },
 }
 
+export function isTopupPackId(value: unknown): value is TopupPackId {
+  return typeof value === "string" && (TOPUP_PACK_IDS as readonly string[]).includes(value)
+}
+
+export function monthlyCreditsFor(plan: PlanId) {
+  return isPaidPlan(plan) ? PLAN_MONTHLY_CREDITS[plan] : 0
+}
+
+/** @deprecated Paid plans now grant monthly credits. Kept so older imports keep compiling. */
 export function weeklyCreditsFor(plan: PlanId) {
-  return isPaidPlan(plan) ? PLAN_WEEKLY_CREDITS[plan] : 0
+  return monthlyCreditsFor(plan)
 }
 
-/** About four weekly refills — for marketing copy only. */
+/** Marketing copy: paid plans grant this many credits each month. */
 export function approxMonthlyCredits(plan: PlanId) {
-  return weeklyCreditsFor(plan) * 4
+  return monthlyCreditsFor(plan)
+}
+
+export function formatUsdPrice(amount: number) {
+  return `$${amount.toLocaleString("en-US")}`
 }
 
 export function formatNgnPrice(amount: number) {
   return `₦${amount.toLocaleString("en-NG")}`
 }
 
-/** Prefer env labels only when they look like naira; ignore leftover USD ($20) from older deploys. */
+export function starterPackPriceLabel() {
+  return process.env.NEXT_PUBLIC_STARTER_PACK_PRICE_LABEL?.trim() || formatNgnPrice(STARTER_PACK_PRICE_NGN)
+}
+
 function envPriceLabel(raw: string | undefined) {
   const label = raw?.trim()
   if (!label) return null
-  if (/^\$|usd/i.test(label)) return null
+  if (/₦|ngn/i.test(label)) return null
   return label
 }
 
 export function planPriceLabel(plan: PaidPlanId) {
+  if (plan === "builder") return "Legacy"
   const fromEnv =
     plan === "starter"
       ? envPriceLabel(process.env.NEXT_PUBLIC_STARTER_PRICE_LABEL)
-      : plan === "builder"
-        ? envPriceLabel(process.env.NEXT_PUBLIC_BUILDER_PRICE_LABEL)
-        : envPriceLabel(process.env.NEXT_PUBLIC_PRO_PRICE_LABEL)
-  return fromEnv || formatNgnPrice(PLAN_PRICE_NGN[plan])
+      : plan === "pro"
+        ? envPriceLabel(process.env.NEXT_PUBLIC_PRO_PRICE_LABEL)
+        : envPriceLabel(process.env.NEXT_PUBLIC_AGENCY_PRICE_LABEL)
+  return fromEnv || formatUsdPrice(PLAN_PRICE_USD[plan])
+}
+
+export function topupPriceLabel(pack: TopupPackId) {
+  const fromEnv =
+    pack === "topup-100"
+      ? envPriceLabel(process.env.NEXT_PUBLIC_TOPUP_100_PRICE_LABEL)
+      : pack === "topup-300"
+        ? envPriceLabel(process.env.NEXT_PUBLIC_TOPUP_300_PRICE_LABEL)
+        : envPriceLabel(process.env.NEXT_PUBLIC_TOPUP_800_PRICE_LABEL)
+  return fromEnv || formatUsdPrice(TOPUP_PACKS[pack].priceUsd)
 }
 
 /** @deprecated Prefer planPriceLabel("pro"). Kept so older imports keep working. */
 export const PRO_PRICE_LABEL = planPriceLabel("pro")
 
-/** @deprecated Prefer approxMonthlyCredits("pro") / weeklyCreditsFor. */
-export const PRO_MONTHLY_CREDITS = PLAN_WEEKLY_CREDITS.pro * 4
+/** @deprecated Prefer monthlyCreditsFor("pro"). */
+export const PRO_MONTHLY_CREDITS = PLAN_MONTHLY_CREDITS.pro
 
 /**
  * Prepaid floor per unfinished screen. Final charge settles up from token usage.
@@ -146,28 +191,35 @@ export const PLANS: Record<
     maxProjects: 2,
     maxScreens: 3,
     nativeFormats: [],
-    tagline: "Try Dreamera on real ideas.",
+    tagline: "Try BuildDora on real ideas.",
   },
   starter: {
     name: "Starter",
     maxProjects: 3,
     maxScreens: 5,
     nativeFormats: ["apk"],
-    tagline: "For trying Dreamera on real work.",
+    tagline: "For shipping your first apps and sites.",
   },
   builder: {
     name: "Builder",
     maxProjects: null,
     maxScreens: 8,
     nativeFormats: ["apk", "aab"],
-    tagline: "For building most days.",
+    tagline: "Legacy plan for existing subscribers.",
   },
   pro: {
     name: "Pro",
     maxProjects: null,
     maxScreens: 10,
     nativeFormats: ["apk", "aab", "ipa"],
-    tagline: "For shipping every day.",
+    tagline: "For builders who publish and connect backends.",
+  },
+  agency: {
+    name: "Agency",
+    maxProjects: 25,
+    maxScreens: 10,
+    nativeFormats: ["apk", "aab", "ipa"],
+    tagline: "For studios shipping client work at scale.",
   },
 }
 
@@ -195,12 +247,12 @@ export function nativePublishFeature(plan: PlanId): string | false {
   return "Export native app builds"
 }
 
-/** Cheapest plan that includes this file type. */
-export function planForNativeFormat(format: AppBuildFormat): PaidPlanId {
-  for (const plan of PAID_PLAN_IDS) {
+/** Cheapest currently sold plan that includes this file type. */
+export function planForNativeFormat(format: AppBuildFormat): CheckoutPlanId {
+  for (const plan of CHECKOUT_PLAN_IDS) {
     if (canPublishFormat(plan, format)) return plan
   }
-  return "pro"
+  return "agency"
 }
 
 /** A limit the person ran into, which an upgrade prompt explains. API errors carry it as `code`. */
@@ -211,8 +263,8 @@ export function isUpgradeReason(value: unknown): value is UpgradeReason {
   return UPGRADE_REASONS.includes(value as UpgradeReason)
 }
 
-/** Cheapest paid plan that unlocks any native publish — used when format is unknown. */
-export function planForNativePublish(): PaidPlanId {
+/** Cheapest plan that unlocks any native publish — used when format is unknown. */
+export function planForNativePublish(): CheckoutPlanId {
   return "starter"
 }
 
@@ -220,11 +272,12 @@ export function assertAppBuildFormat(value: unknown): value is AppBuildFormat {
   return typeof value === "string" && (APP_BUILD_FORMATS as readonly string[]).includes(value)
 }
 
-/** Next paid plan above `plan`, or pro when already on top. */
-export function suggestedUpgradePlan(plan: PlanId): PaidPlanId {
+/** Next currently sold plan above `plan`, or agency when already on top. */
+export function suggestedUpgradePlan(plan: PlanId): CheckoutPlanId {
   if (plan === "free") return "starter"
-  if (plan === "starter") return "builder"
-  return "pro"
+  if (plan === "starter") return "pro"
+  if (plan === "builder" || plan === "pro") return "agency"
+  return "agency"
 }
 
 export const CREDIT_REASONS = [
@@ -240,6 +293,7 @@ export const CREDIT_REASONS = [
   "settle",
   "daily",
   "weekly",
+  "topup",
 ] as const
 export type CreditReason = (typeof CREDIT_REASONS)[number]
 
@@ -266,4 +320,9 @@ export function utcWeekKey(date = new Date()) {
   const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1))
   const week = Math.ceil(((utc.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7)
   return `${utc.getUTCFullYear()}-W${String(week).padStart(2, "0")}`
+}
+
+/** UTC calendar month key, e.g. 2026-12. */
+export function utcMonthKey(date = new Date()) {
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`
 }

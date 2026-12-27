@@ -151,11 +151,11 @@ export async function getAdminOverview() {
     db.select({ totalProjects: count() }).from(projects),
     db.select({ readyProjects: count() }).from(projects).where(eq(projects.status, "ready")),
     db.select({ buildingProjects: count() }).from(projects).where(eq(projects.status, "building")),
-    db.select({ proSubscribers: count() }).from(users).where(inArray(users.plan, ["starter", "builder", "pro"])),
+    db.select({ proSubscribers: count() }).from(users).where(inArray(users.plan, ["starter", "builder", "pro", "agency"])),
     db
       .select({ cancelingPro: count() })
       .from(users)
-      .where(and(inArray(users.plan, ["starter", "builder", "pro"]), eq(users.cancelAtPeriodEnd, true))),
+      .where(and(inArray(users.plan, ["starter", "builder", "pro", "agency"]), eq(users.cancelAtPeriodEnd, true))),
     db.select({ publicApps: count() }).from(projects).where(eq(projects.isPublic, true)),
     db.select({ activeBuilds: count() }).from(builds).where(eq(builds.status, "active")),
     db.select({ failedProjects: count() }).from(projects).where(eq(projects.status, "failed")),
@@ -263,7 +263,7 @@ export async function getAdminOverview() {
     count: statusByKey.get(status) ?? 0,
   }))
   const planByKey = new Map(planRows.map((row) => [row.plan, row.count]))
-  const plans = (["free", "starter", "builder", "pro"] as const).map((plan) => ({
+  const plans = (["free", "starter", "builder", "pro", "agency"] as const).map((plan) => ({
     key: plan,
     label: PLANS[plan].name,
     count: planByKey.get(plan) ?? 0,
@@ -409,6 +409,7 @@ export async function getAdminBuilderUsage() {
         projectId: builderCalls.projectId,
         model: builderCalls.model,
         inputTokens: sql<number>`coalesce(sum(${builderCalls.inputTokens}), 0)::int`,
+        cachedInputTokens: sql<number>`coalesce(sum(${builderCalls.cachedInputTokens}), 0)::int`,
         outputTokens: sql<number>`coalesce(sum(${builderCalls.outputTokens}), 0)::int`,
       })
       .from(builderCalls)
@@ -425,11 +426,19 @@ export async function getAdminBuilderUsage() {
       .innerJoin(users, eq(users.id, projects.userId)),
   ])
   const tokensByProject = new Map(tokenRows.flatMap((row) => (row.projectId ? [[row.projectId, row] as const] : [])))
-  const modelsByProject = new Map<string | null, { model: string; inputTokens: number; outputTokens: number }[]>()
+  const modelsByProject = new Map<
+    string | null,
+    { model: string; inputTokens: number; cachedInputTokens: number; outputTokens: number }[]
+  >()
   for (const row of modelTokenRows) {
     const key = row.projectId
     const list = modelsByProject.get(key) ?? []
-    list.push({ model: row.model, inputTokens: row.inputTokens, outputTokens: row.outputTokens })
+    list.push({
+      model: row.model,
+      inputTokens: row.inputTokens,
+      cachedInputTokens: row.cachedInputTokens,
+      outputTokens: row.outputTokens,
+    })
     modelsByProject.set(key, list)
   }
   const modelsUsed = [...new Set(modelTokenRows.map((row) => row.model).filter(Boolean))].sort((a, b) =>
@@ -515,6 +524,7 @@ export async function getProjectBuilderTokens(projectId: string) {
       .select({
         model: builderCalls.model,
         inputTokens: sql<number>`coalesce(sum(${builderCalls.inputTokens}), 0)::int`,
+        cachedInputTokens: sql<number>`coalesce(sum(${builderCalls.cachedInputTokens}), 0)::int`,
         outputTokens: sql<number>`coalesce(sum(${builderCalls.outputTokens}), 0)::int`,
       })
       .from(builderCalls)
@@ -652,24 +662,35 @@ export async function searchAdminProjects(filters: ProjectFilters) {
     .orderBy(desc(projects.updatedAt))
     .limit(100)
 
-  if (rows.length === 0) return rows.map((row) => ({ ...row, byModel: [] as { model: string; inputTokens: number; outputTokens: number }[] }))
+  if (rows.length === 0) {
+    return rows.map((row) => ({
+      ...row,
+      byModel: [] as { model: string; inputTokens: number; cachedInputTokens: number; outputTokens: number }[],
+    }))
+  }
 
   const modelRows = await db
     .select({
       projectId: builderCalls.projectId,
       model: builderCalls.model,
       inputTokens: sql<number>`coalesce(sum(${builderCalls.inputTokens}), 0)::int`,
+      cachedInputTokens: sql<number>`coalesce(sum(${builderCalls.cachedInputTokens}), 0)::int`,
       outputTokens: sql<number>`coalesce(sum(${builderCalls.outputTokens}), 0)::int`,
     })
     .from(builderCalls)
     .where(inArray(builderCalls.projectId, rows.map((row) => row.id)))
     .groupBy(builderCalls.projectId, builderCalls.model)
 
-  const modelsByProject = new Map<string, { model: string; inputTokens: number; outputTokens: number }[]>()
+  const modelsByProject = new Map<string, { model: string; inputTokens: number; cachedInputTokens: number; outputTokens: number }[]>()
   for (const row of modelRows) {
     if (!row.projectId) continue
     const list = modelsByProject.get(row.projectId) ?? []
-    list.push({ model: row.model, inputTokens: row.inputTokens, outputTokens: row.outputTokens })
+    list.push({
+      model: row.model,
+      inputTokens: row.inputTokens,
+      cachedInputTokens: row.cachedInputTokens,
+      outputTokens: row.outputTokens,
+    })
     modelsByProject.set(row.projectId, list)
   }
 

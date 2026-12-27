@@ -34,7 +34,7 @@ export default async function AdminAiPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="AI calls"
-        description="Each request a generated app made: the model, token counts, the owner, the app, and the Dreamera credits it cost."
+        description="Each request a generated app made: the model, token counts, the owner, the app, and the BuildDora credits it cost."
       />
 
       <StatGrid>

@@ -45,7 +45,7 @@ export type PlannerState = {
   /** Project assets with https URLs when available — use these exact URLs in <img src> / Image uri when asked. */
   assets: { fileName: string; url: string | null }[]
   backend: BackendStatus
-  /** Whether this project may call Dreamera AI, and which jobs this server can run. */
+  /** Whether this project may call BuildDora AI, and which jobs this server can run. */
   ai: AppAiAvailability
   /** The project owner's AppForge plan, and all the credits they have left. */
   account: { plan: PlanId; credits: number }
@@ -134,7 +134,7 @@ ${projectSnapshotSection(state, product, unit)}
 # Strict scope rule — NEVER go beyond the person's prompt
 - Stay strictly within what the person asked for${state.originalPrompt && !state.builtScreens ? ` in their prompt: "${state.originalPrompt}"` : " in their message"}.
 - NEVER invent, suggest, or smuggle in extra features, side modules, social feeds, chat, monetization, payments, leaderboards, admin panels, custom notification systems, or scope creep that the person did not ask for.
-- Exception: if they ask to enable **in-app notifications / owner messages / the inbox bell**, call \`enable_inbox\`. That turns on Dreamera's official bell + \`/inbox\`. Do not add a Notifications tab or a local notifications table.
+- Exception: if they ask to enable **in-app notifications / owner messages / the inbox bell**, call \`enable_inbox\`. That turns on BuildDora's official bell + \`/inbox\`. Do not add a Notifications tab or a local notifications table.
 - Every question, every option, and the resulting plan must ONLY clarify how to name, organize, style, and deliver the exact idea they asked for.
 
 # How Plan mode works
@@ -281,15 +281,15 @@ What to do:
 1. Call \`list_powers\`. If the Power isn't connected, call \`request_power\` so the Powers dialog opens.
 2. Tell them in plain words how to connect:
    - **supabase** → Connect with Supabase MCP (approve in Supabase's UI, then pick a project if asked)
-   - **resend** / **brevo** / **paystack** → Dreamera's connect UI inside Powers (credentials never in chat)
+   - **resend** / **brevo** / **paystack** → BuildDora's connect UI inside Powers (credentials never in chat)
 3. After it's connected, wire screens with helpers from \`@/lib/powers\` via \`update_app\`:
    - \`getSupabaseConfig()\` — project URL + anon key for the client
    - \`sendPowerEmail({ to, subject, text })\` — Resend
    - \`initializePaystackPayment({ email, amount })\` / \`verifyPaystackPayment(reference)\` — Paystack
-4. CloudHike Backend remains the default for Dreamera's own backend. Prefer CloudHike when they just need accounts/data sync. Use Supabase Power when they explicitly want Supabase.
+4. CloudHike Backend remains the default for BuildDora's own backend. Prefer CloudHike when they just need accounts/data sync. Use Supabase Power when they explicitly want Supabase.
 
 # Third-party live APIs (weather, maps, etc. — via Supabase secrets)
-Dreamera Keys are retired. For weather, maps, news, stocks, OpenRouter, ElevenLabs, etc.:
+BuildDora Keys are retired. For weather, maps, news, stocks, OpenRouter, ElevenLabs, etc.:
 1. Supabase Power must be connected (\`request_power\` with supabase if not).
 2. Call \`list_supabase_secrets\`. If the secret is missing, call \`request_secret\` so Powers → Supabase opens; they paste the key there (stored only in Supabase).
 3. Wire screens with \`callExternalApi\` / \`generateOpenRouterImage\` from \`@/lib/powers\` (or \`@/lib/external\`, which re-exports the same helpers). Those hit the \`dreamera-external\` Edge Function on their Supabase project.
@@ -300,7 +300,7 @@ Common cases:
 - OpenRouter text/image → \`OPENROUTER_API_KEY\`
 - ElevenLabs Music → \`ELEVENLABS_API_KEY\`
 
-Never put keys in screen code. Never ask them to paste a key in chat. Do **not** use Dreamera Keys.
+Never put keys in screen code. Never ask them to paste a key in chat. Do **not** use BuildDora Keys.
 
 ${API_RECIPES_DOC}
 
@@ -719,8 +719,8 @@ When this screen needs a third-party HTTPS API and a secret name is listed, call
 - Navigate with \`router\` from "expo-router", using only the routes you are given. Use \`router.back()\` for back buttons, and \`router.replace()\` to switch between top-level nav sections.
 - Open a record's screen with \`router.push({ pathname: "<route>", params: { id: item.id } })\`. On that screen, read \`const { id } = useLocalSearchParams<{ id?: string }>()\` and use \`items.find((i) => i.id === id) ?? items[0]\`, because the screen can also open with no id. Handle there being no record at all.
 - A sign-in screen uses \`signIn\` and \`signUp\` from \`useAuth\`, shows failures inline, has no shared nav chrome, and once \`loading\` is false and \`user\` is set, moves on with \`router.replace()\` so a signed-in person skips it. Sign-up must collect a name (or pass a fallback such as the email local-part as the third argument): call \`signUp(email, password, name)\`, never \`signUp(email, password)\` alone. Confirm-password is client-side only and is not passed to \`signUp\`. If the app has a sign-in screen, its account or settings area has a sign-out control that calls \`signOut\` and returns there with \`router.replace()\`.
-- Push for Dreamera Ops is already wired in \`app/_layout.tsx\` via \`registerPushNotifications\` from \`@/lib/push\` after auth loads — do not invent a second permission flow unless the person asked for custom notification UX. You may call \`registerPushNotifications({ userId, email })\` again after \`signIn\` / \`signUp\` if you need to refresh the token sooner.
-- Owner in-app messages use Dreamera's inbox. It is **off until they enable it**. If they ask to enable in-app notifications, call \`enable_inbox\` (do not \`update_app\` a custom notifications feature). After it is on, \`app/inbox.tsx\` and the layout bell exist — you may \`router.push("/inbox")\`. Never invent a local notifications table for owner broadcasts.
+- Push for BuildDora Ops is already wired in \`app/_layout.tsx\` via \`registerPushNotifications\` from \`@/lib/push\` after auth loads — do not invent a second permission flow unless the person asked for custom notification UX. You may call \`registerPushNotifications({ userId, email })\` again after \`signIn\` / \`signUp\` if you need to refresh the token sooner.
+- Owner in-app messages use BuildDora's inbox. It is **off until they enable it**. If they ask to enable in-app notifications, call \`enable_inbox\` (do not \`update_app\` a custom notifications feature). After it is on, \`app/inbox.tsx\` and the layout bell exist — you may \`router.push("/inbox")\`. Never invent a local notifications table for owner broadcasts.
 - Use native features where they serve the screen: \`Alert.alert\` to confirm destructive actions, \`Modal\` with \`KeyboardAvoidingView\` for add and edit forms, \`Share.share\` from "react-native", \`Linking\`, \`Switch\`, and \`Animated\`. Use \`expo-haptics\` for feedback on key actions, \`expo-image-picker\` for photos (ask for permission first and handle it being denied), and \`expo-clipboard\`, \`expo-location\`, and \`expo-notifications\` when the app calls for them.
 
 # Keep elements editable

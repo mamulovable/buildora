@@ -588,7 +588,7 @@ export function OpsDialog({
                 </Button>
                 {ops.pushCampaigns.length > 0 && (
                   <div className="space-y-1.5 border-t border-border/50 pt-3">
-                    <p className="text-xs font-medium text-muted-foreground">Recent in Dreamera</p>
+                    <p className="text-xs font-medium text-muted-foreground">Recent in BuildDora</p>
                     <ul className="max-h-28 space-y-1 overflow-y-auto">
                       {ops.pushCampaigns.map((campaign) => (
                         <li key={campaign.id} className="rounded-xl px-2 py-1.5 text-xs">

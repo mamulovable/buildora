@@ -40,7 +40,7 @@ export function AdminShell({ email, children }: { email: string; children: React
       <header className="relative border-b border-border/70 bg-background/65 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <Link href="/" aria-label="Dreamera home">
+            <Link href="/" aria-label="BuildDora home">
               <Logo className="size-8 rounded-full" />
             </Link>
             <div>

@@ -64,7 +64,7 @@ export async function registerSupabaseOAuthClient(redirectUri: string) {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      client_name: "Dreamera Powers",
+      client_name: "BuildDora Powers",
       redirect_uris: [redirectUri],
       token_endpoint_auth_method: "client_secret_post",
       grant_types: ["authorization_code", "refresh_token"],
@@ -90,7 +90,7 @@ export async function assertSupabaseMcpResource() {
   const data = (await response.json().catch(() => null)) as { authorization_servers?: string[] } | null
   const servers = data?.authorization_servers ?? []
   if (!servers.some((server) => server.replace(/\/$/, "") === AUTH_SERVER)) {
-    throw new Error("Supabase MCP authorization server changed. Update Dreamera's OAuth client.")
+    throw new Error("Supabase MCP authorization server changed. Update BuildDora's OAuth client.")
   }
 }
 
