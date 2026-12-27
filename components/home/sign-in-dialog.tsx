@@ -205,8 +205,8 @@ function SignInForm({
           <DialogDescription>
             {reason ??
               (isSignUp
-                ? "Start turning your dream into a real app — with 100 free credits."
-                : "Sign in to continue building with Dreamera.")}
+                ? "Create a free account to start building mobile apps and websites."
+                : "Sign in to continue building with BuildDora.")}
           </DialogDescription>
         </div>
       </DialogHeader>
@@ -328,7 +328,7 @@ function SignInForm({
       </form>
 
       <p className="text-center text-sm text-muted-foreground">
-        {isSignUp ? "Already have an account?" : "New to Dreamera?"}{" "}
+        {isSignUp ? "Already have an account?" : "New to BuildDora?"}{" "}
         <button
           type="button"
           onClick={switchMode}

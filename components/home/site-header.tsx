@@ -34,21 +34,24 @@ import { ThemeToggle } from "@/components/theme-toggle"
 
 const NAV_LINKS = [
   { label: "How it works", href: "/#steps" },
-  { label: "Explore", href: "/#possible" },
-  { label: "Why Dreamera", href: "/#why" },
-  { label: "Pricing", href: "/pricing" },
+  { label: "Showcase", href: "/#showcase" },
+  { label: "Features", href: "/#features" },
+  { label: "Pricing", href: "/#pricing" },
+  { label: "FAQ", href: "/#faq" },
 ]
 
 export function SiteHeader() {
   const { user, isPending } = useAuth()
   const { openSignIn } = useSignInDialog()
-  const navLinks = user ? NAV_LINKS.filter((link) => link.href === "/pricing") : NAV_LINKS
+  const navLinks = user
+    ? [{ label: "Pricing", href: "/pricing" }, { label: "Projects", href: "/#projects" }]
+    : NAV_LINKS
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/70 px-3 backdrop-blur-xl sm:px-6">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4">
         <div className="flex items-center gap-8">
-          <Link href="/" aria-label="Dreamera home">
+          <Link href="/" aria-label="BuildDora home">
             <Logo className="size-8 rounded-full" />
           </Link>
           <nav className="hidden items-center gap-1 md:flex">
@@ -89,7 +92,7 @@ export function SiteHeader() {
                 nativeButton={false}
                 render={<Link href="/#composer" />}
               >
-                Start dreaming
+                Start building
               </Button>
             </>
           )}

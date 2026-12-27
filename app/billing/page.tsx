@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/home/site-footer"
 import { SiteHeader } from "@/components/home/site-header"
 
 export const metadata: Metadata = {
-  title: "Usage & billing — Dreamera",
+  title: "Usage & billing — BuildDora",
   description: "See your plan, the credits you have left, and how many projects you've used.",
 }
 

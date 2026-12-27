@@ -1,422 +1,580 @@
+"use client"
+
 import Link from "next/link"
+import * as React from "react"
 import {
-  BriefcaseBusinessIcon,
   CheckIcon,
-  GraduationCapIcon,
-  ListChecksIcon,
-  RocketIcon,
-  StoreIcon,
-  UsersIcon,
+  Code2Icon,
+  CopyIcon,
+  GlobeIcon,
+  LayersIcon,
+  MonitorSmartphoneIcon,
+  PaletteIcon,
+  QrCodeIcon,
+  ServerIcon,
 } from "lucide-react"
 
-import {
-  FREE_DAILY_CREDITS,
-  FREE_DAILY_MONTHLY_CAP,
-  FREE_SIGNUP_CREDITS,
-  PLANS,
-  nativePublishFeature,
-  planPriceLabel,
-  starterPackPriceLabel,
-  weeklyCreditsFor,
-} from "@/lib/plans"
+import { SET_PROMPT_EVENT, SHOWCASE_PROMPTS } from "@/lib/home-data"
 import { cn } from "@/lib/utils"
-import {
-  CreateMockup,
-  DescribeMockup,
-  FutureMockup,
-  LimitsMockup,
-  RefineMockup,
-} from "@/components/home/feature-mockups"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { useSignInDialog } from "@/components/home/sign-in-dialog"
+
+const HERO_BULLETS = [
+  "Multi-screen iOS & Android apps",
+  "Built-in AI website builder included",
+  "Cloud Backend, Code Export & Publish",
+] as const
 
 const STEPS = [
   {
-    number: "01",
-    title: "Dream It",
-    body: "Imagine the application you want to create. Think about its purpose, features and the problem it will solve. No technical knowledge needed.",
+    number: "1",
+    title: "Describe your app or website in plain English.",
+    body: "Tell BuildDora what you want to ship — screens, flows, tone, and platform. No scaffolding required.",
   },
   {
-    number: "02",
-    title: "Tell Dreamera",
-    body: "Share your dream with Dreamera using simple, everyday language. Our AI understands your vision and helps transform it into an application.",
+    number: "2",
+    title: "Refine on the multi-screen visual canvas.",
+    body: "Switch Light & Dark themes, click through the live phone & QR preview, or inspect the generated code.",
   },
   {
-    number: "03",
-    title: "Bring It to Life",
-    body: "Watch your dream app take shape. Preview your creation, request changes, refine its features and move closer to launching something real.",
-  },
-]
-
-const POSSIBILITIES = [
-  {
-    icon: BriefcaseBusinessIcon,
-    title: "Dream of a business?",
-    body: "Build the tools to manage and grow it.",
-  },
-  {
-    icon: StoreIcon,
-    title: "Dream of an online store?",
-    body: "Create an e-commerce experience.",
-  },
-  {
-    icon: UsersIcon,
-    title: "Dream of a social platform?",
-    body: "Bring your community together.",
-  },
-  {
-    icon: GraduationCapIcon,
-    title: "Dream of an educational platform?",
-    body: "Create new learning experiences.",
-  },
-  {
-    icon: ListChecksIcon,
-    title: "Dream of a productivity app?",
-    body: "Turn your ideas into useful everyday tools.",
-  },
-  {
-    icon: RocketIcon,
-    title: "Dream of the next big startup?",
-    body: "Start building your MVP with Dreamera.",
-  },
-]
-
-const FEATURES = [
-  {
-    id: "describe",
-    title: "Describe, Don't Code",
-    description: "Explain what you want in your own words.",
-    use: "Write in everyday language, pick a platform, then choose Build, Plan, or Chat.",
-    Mockup: DescribeMockup,
-  },
-  {
-    id: "create",
-    title: "Create With AI",
-    description: "Let artificial intelligence help turn your vision into software.",
-    use: "Watch screens appear in the live preview as Dreamera builds your app.",
-    Mockup: CreateMockup,
-  },
-  {
-    id: "refine",
-    title: "Make It Yours",
-    description: "Refine your creation until it reflects your dream.",
-    use: "Ask for changes in chat and see the preview update in place.",
-    Mockup: RefineMockup,
-  },
-  {
-    id: "limits",
-    title: "Dream Without Limits",
-    description: "Explore ideas without being restricted by your coding knowledge.",
-    use: "Start a business tool, store, social app, or learning product from one prompt.",
-    Mockup: LimitsMockup,
-  },
-  {
-    id: "future",
-    title: "Build Your Future",
-    description: "Take your ideas beyond imagination and towards reality.",
-    use: "Publish a website on every plan. Starter exports Android .apk; Builder adds Play Store; Pro adds iOS.",
-    Mockup: FutureMockup,
+    number: "3",
+    title: "Connect Cloud Backend, add Powers & Ops, export or publish.",
+    body: "Wire auth and data, add integrations, export real code, or publish directly when you’re ready.",
   },
 ] as const
 
-function Eyebrow({ children }: { children: string }) {
+const FEATURES = [
+  {
+    title: "Multi-Screen Visual Canvas",
+    body: "Generate and iterate on full app flows side-by-side — sign in, browse, detail, and tracking in one view.",
+    icon: LayersIcon,
+    visual: "canvas",
+  },
+  {
+    title: "Instant Light & Dark Themes",
+    body: "Try Ember, Midnight, Basil, Berry Pop, and Harbor Blue without rewriting screens.",
+    icon: PaletteIcon,
+    visual: "themes",
+  },
+  {
+    title: "Live Phone & QR Preview",
+    body: "Test every tap in a realistic phone frame, or scan a QR to try it on your device before publishing.",
+    icon: QrCodeIcon,
+    visual: "preview",
+  },
+  {
+    title: "Built-in AI Website Builder",
+    body: "Ship your mobile app and its marketing site or web app in the same workspace.",
+    icon: GlobeIcon,
+    visual: "website",
+  },
+  {
+    title: "Cloud Backend, Powers & Ops",
+    body: "Auth, database, integrations, and operational tools built in — without leaving the studio.",
+    icon: ServerIcon,
+    visual: "backend",
+  },
+  {
+    title: "Real Code View & Full Export",
+    body: "Inspect or export clean code with zero lock-in. Own the project when you leave.",
+    icon: Code2Icon,
+    visual: "code",
+  },
+] as const
+
+const LIFETIME_PLANS: {
+  name: string
+  price: string
+  period: string
+  tagline: string
+  featured?: boolean
+  badge?: string
+  features: string[]
+}[] = [
+  {
+    name: "Starter",
+    price: "$129",
+    period: "one-time",
+    tagline: "For shipping your first apps and sites.",
+    features: [
+      "3 active projects (mobile apps or websites)",
+      "150 AI credits/month",
+      "Multi-screen canvas",
+      "Light/Dark themes",
+      "Live phone & QR preview",
+      "Code view",
+      "Local storage",
+    ],
+  },
+  {
+    name: "Pro",
+    price: "$249",
+    period: "one-time",
+    featured: true,
+    badge: "Most Popular",
+    tagline: "For builders who publish and connect backends.",
+    features: [
+      "10 active projects",
+      "400 AI credits/month",
+      "Cloud Backend",
+      "Custom domain publishing for websites",
+      "Powers",
+      "Full Code Export",
+      "App Publish workflow",
+    ],
+  },
+  {
+    name: "Agency",
+    price: "$399",
+    period: "one-time",
+    tagline: "For studios shipping client work at scale.",
+    features: [
+      "Unlimited active projects",
+      "1,000 AI credits/month",
+      "Optional BYOK (Bring Your Own API Key)",
+      "Ops tools",
+      "Priority builds",
+      "Commercial / client rights",
+    ],
+  },
+]
+
+const FAQ_ITEMS = [
+  {
+    question: "Does BuildDora output real iOS & Android mobile apps?",
+    answer:
+      "Yes. Prompt a multi-screen mobile app, refine it on the visual canvas, preview in a live phone frame or via QR, then export code or follow the App Publish workflow for native builds.",
+  },
+  {
+    question: "How does the built-in AI website builder work?",
+    answer:
+      "The same studio that builds mobile apps also builds websites. Choose the website platform when you prompt, iterate in the workspace, and publish with a custom domain on Pro and above.",
+  },
+  {
+    question: "What are Cloud Backend and Code Export?",
+    answer:
+      "Cloud Backend connects auth, database, and related services from the workspace. Code Export lets you inspect and download clean project code so you’re never locked into BuildDora.",
+  },
+  {
+    question: "How do AI credits and optional BYOK work?",
+    answer:
+      "AI credits power builds and edits each month on your plan. Agency includes optional BYOK (Bring Your Own API Key) so you can route usage through your own provider key when you want.",
+  },
+  {
+    question: "Is this lifetime access? Do I get updates?",
+    answer:
+      "Launch pricing is a one-time purchase for lifetime access to the plan features listed, including ongoing product updates. Monthly AI credit allotments refresh on the schedule for your tier.",
+  },
+] as const
+
+function SectionIntro({
+  eyebrow,
+  title,
+  description,
+  className,
+}: {
+  eyebrow: string
+  title: string
+  description?: string
+  className?: string
+}) {
   return (
-    <p className="text-xs font-semibold tracking-[0.22em] text-brand uppercase">
-      {children}
-    </p>
+    <div className={cn("mx-auto max-w-2xl text-center", className)}>
+      <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">{eyebrow}</p>
+      <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl sm:leading-[1.12]">
+        {title}
+      </h2>
+      {description ? (
+        <p className="mt-4 text-base text-pretty text-muted-foreground sm:text-lg">{description}</p>
+      ) : null}
+    </div>
   )
 }
 
 export function HeroIntro() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
-      <span className="mb-7 inline-flex items-center rounded-full border border-border/70 bg-card/60 px-4 py-1.5 text-xs font-medium text-brand-dark shadow-[0_4px_20px_-6px_rgba(124,58,237,0.35)] backdrop-blur-md">
-        Your dream. Our AI. Your creation.
+      <span className="mb-6 inline-flex items-center rounded-full border border-border bg-background px-3.5 py-1 text-xs font-medium text-foreground">
+        AI Mobile App & Website Studio · iOS, Android & Web
       </span>
 
-      <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-6xl sm:leading-[1.05]">
-        Got a dream app in mind?{" "}
-        <span className="relative inline-block">
-          <span className="animate-shimmer bg-linear-to-r from-brand via-brand-accent to-brand bg-size-[200%_auto] bg-clip-text text-transparent">
-            Tell Dreamera.
-          </span>
-          <svg
-            aria-hidden
-            viewBox="0 0 300 20"
-            preserveAspectRatio="none"
-            className="absolute -bottom-2 left-0 h-3 w-full text-brand-accent sm:-bottom-3 sm:h-4"
-          >
-            <path
-              d="M4 14 C 60 4, 120 4, 160 10 S 260 18, 296 6"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="5"
-              strokeLinecap="round"
-            />
-          </svg>
-        </span>
+      <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-6xl sm:leading-[1.05]">
+        Lovable for iOS & Android mobile apps.
       </h1>
 
-      <p className="mt-7 max-w-xl text-base text-pretty text-muted-foreground sm:text-lg">
-        Describe your dream app. Dreamera&apos;s AI designs it, builds it, and
-        brings it to life. No coding required.
+      <p className="mt-5 max-w-2xl text-base text-pretty text-muted-foreground sm:text-lg">
+        Prompt to a multi-screen mobile app, switch Light & Dark themes, test in a live phone preview,
+        connect a cloud backend, and publish in minutes. Plus a built-in AI website builder included.
       </p>
+
+      <ul className="mt-7 flex flex-col items-start gap-2.5 text-left text-sm sm:items-center sm:text-base">
+        {HERO_BULLETS.map((item) => (
+          <li key={item} className="flex items-center gap-2.5">
+            <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-background">
+              <CheckIcon className="size-3 text-emerald-600" />
+            </span>
+            <span className="font-medium text-foreground/90">{item}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
 
 export function StorySections() {
   return (
-    <div className="space-y-28 sm:space-y-36">
-      <StepsSection />
-      <FeatureStage />
-      <PossibilitiesSection />
+    <div className="space-y-24 sm:space-y-32">
+      <HowItWorksSection />
+      <ShowcaseSection />
+      <FeatureBento />
       <LandingPricing />
+      <LandingFaq />
     </div>
   )
 }
 
-function StepsSection() {
+function HowItWorksSection() {
   return (
     <section id="steps" className="scroll-mt-28">
-      <div className="mx-auto max-w-2xl text-center">
-        <Eyebrow>Three steps</Eyebrow>
-        <h2 className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.08]">
-          From Dream to Reality in Three Steps
-        </h2>
-        <p className="mt-5 text-base text-pretty text-muted-foreground sm:text-lg">
-          Your dream deserves more than just an idea. Let&apos;s build it.
-        </p>
-      </div>
+      <SectionIntro
+        eyebrow="How it works"
+        title="From prompt to published app in three steps."
+        description="Stay in one workspace — chat, canvas, preview, backend, and publish."
+      />
 
-      <ol className="relative mt-14 grid gap-10 md:grid-cols-3 md:gap-8">
-        <div
-          aria-hidden
-          className="absolute top-7 right-[16%] left-[16%] hidden h-px bg-linear-to-r from-transparent via-brand-accent/60 to-transparent md:block"
-        />
-        {STEPS.map((step) => (
-          <li key={step.number} className="relative text-center md:text-left">
-            <span className="relative inline-flex size-14 items-center justify-center rounded-2xl bg-brand text-sm font-semibold text-white shadow-lg shadow-brand/30">
-              {step.number}
-            </span>
-            <h3 className="mt-6 text-2xl font-semibold tracking-tight">
-              {step.title}
-            </h3>
-            <p className="mt-3 text-sm leading-relaxed text-pretty text-muted-foreground">
-              {step.body}
-            </p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
-}
-
-function FeatureStage() {
-  return (
-    <section id="why" className="scroll-mt-28">
-      <div className="relative overflow-hidden rounded-[2rem] border border-border/70 bg-card/45 px-5 py-12 shadow-[0_40px_100px_-48px_rgba(76,29,149,0.45)] backdrop-blur-xl sm:rounded-[2.5rem] sm:px-10 sm:py-16 lg:px-14">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-24 -left-16 size-72 rounded-full bg-brand/20 blur-3xl"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-10 top-1/3 size-80 rounded-full bg-brand-accent/15 blur-3xl"
-        />
-
-        <div className="relative mx-auto max-w-2xl text-center">
-          <Eyebrow>Why Dreamera</Eyebrow>
-          <h2 className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.08]">
-            Because dreams shouldn&apos;t require a computer science degree.
-          </h2>
-          <p className="mt-5 text-base text-pretty text-muted-foreground sm:text-lg">
-            Dreamera makes software creation more accessible by bringing
-            AI-powered development into a simple, intuitive experience.
-          </p>
-        </div>
-
-        <div className="relative mt-16 space-y-20 sm:mt-20 sm:space-y-24">
-          {FEATURES.map((feature, index) => {
-            const visualLeft = index % 2 === 0
-            const { Mockup } = feature
-            return (
-              <div
-                key={feature.id}
-                className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14"
-              >
-                <div className={cn(visualLeft ? "lg:order-1" : "lg:order-2")}>
-                  <Mockup />
-                </div>
-                <div className={cn(visualLeft ? "lg:order-2" : "lg:order-1")}>
-                  <h3 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-                    {feature.title}
-                  </h3>
-                  <p className="mt-4 text-base text-pretty text-muted-foreground sm:text-lg">
-                    {feature.description}
-                  </p>
-                  <p className="mt-3 text-sm leading-relaxed text-pretty text-foreground/80 sm:text-base">
-                    {feature.use}
-                  </p>
-                  <a
-                    href="#composer"
-                    className="mt-7 inline-flex h-11 items-center justify-center rounded-full bg-foreground px-5 text-sm font-semibold text-background transition-transform hover:scale-[1.03]"
-                  >
-                    Start dreaming
-                  </a>
+      <div className="mt-12 grid items-stretch gap-6 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10">
+        <ol className="space-y-4">
+          {STEPS.map((step) => (
+            <li key={step.number} className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+              <div className="flex gap-4">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-background text-sm font-semibold">
+                  {step.number}
+                </span>
+                <div>
+                  <h3 className="text-base font-semibold tracking-tight sm:text-lg">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
                 </div>
               </div>
-            )
-          })}
-        </div>
+            </li>
+          ))}
+        </ol>
 
-        <p className="relative mx-auto mt-16 max-w-xl text-center text-sm text-muted-foreground sm:mt-20 sm:text-base">
-          Students, entrepreneurs, creators, and developers — Dreamera is for
-          everyone who has an idea worth bringing to life.
-        </p>
+        <HowItWorksCard />
       </div>
     </section>
   )
 }
 
-function PossibilitiesSection() {
+function HowItWorksCard() {
   return (
-    <section id="possible" className="scroll-mt-28">
-      <div className="mx-auto max-w-2xl text-center">
-        <Eyebrow>Possibilities</Eyebrow>
-        <h2 className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl sm:leading-[1.1]">
-          Whatever You Can Dream, You Can Start Building
-        </h2>
-        <p className="mt-4 text-base text-pretty text-muted-foreground">
-          One dream can become something extraordinary.
-        </p>
+    <div className="overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="border-b border-border bg-muted/30 px-4 py-2.5 text-xs font-medium text-muted-foreground">
+        Illustrative conversation · prompt → multi-screen app
       </div>
+      <div className="grid sm:grid-cols-2">
+        <div className="space-y-3 border-b border-border p-4 sm:border-r sm:border-b-0 sm:p-5">
+          <div className="ml-auto max-w-[90%] rounded-2xl rounded-br-md bg-foreground px-3 py-2 text-[12px] leading-relaxed text-background">
+            Build Nibble — food delivery with sign in, browse, menu, and tracking.
+          </div>
+          <div className="max-w-[95%] rounded-2xl rounded-tl-md border border-border bg-muted/40 px-3 py-2 text-[12px] leading-relaxed">
+            <p className="font-medium">Done. Four screens are on the canvas.</p>
+            <p className="mt-1.5 text-muted-foreground">Ember theme active. Open App Preview or switch to Midnight.</p>
+          </div>
+          <div className="ml-auto max-w-[90%] rounded-2xl rounded-br-md bg-foreground px-3 py-2 text-[12px] leading-relaxed text-background">
+            Also generate a marketing website for Nibble.
+          </div>
+          <div className="max-w-[95%] rounded-2xl rounded-tl-md border border-border bg-muted/40 px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
+            Website draft ready in the same workspace — hero, waitlist, and publish flow.
+          </div>
+        </div>
+        <div className="bg-muted/20 p-4 sm:p-5">
+          <div className="mb-3 flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
+            <MonitorSmartphoneIcon className="size-3.5" />
+            Canvas · 4 screens
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {["Sign In", "Browse", "Menu", "Track"].map((label, i) => (
+              <div key={label} className="rounded-xl border border-border bg-background p-2">
+                <p className="mb-1.5 text-[10px] text-muted-foreground">{label}</p>
+                <div className="space-y-1">
+                  <div
+                    className="h-8 rounded-md"
+                    style={{
+                      background:
+                        i === 0
+                          ? "linear-gradient(135deg,#fed7aa,#fff7ed)"
+                          : i === 3
+                            ? "linear-gradient(135deg,#dbeafe,#eff6ff)"
+                            : "#f5f5f4",
+                    }}
+                  />
+                  <div className="h-1.5 w-3/4 rounded-full bg-muted" />
+                  <div className="h-1.5 w-1/2 rounded-full bg-muted" />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex items-center justify-between rounded-xl border border-border bg-background px-3 py-2 text-[11px]">
+            <span className="font-medium">Theme: Ember</span>
+            <span className="text-muted-foreground">Light · Live preview</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
-      <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {POSSIBILITIES.map(({ icon: Icon, title, body }) => (
-          <li
-            key={title}
-            className="flex items-start gap-3 rounded-2xl border border-border/50 bg-card/50 px-4 py-4 backdrop-blur-sm"
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-brand/15 to-brand-accent/20 text-brand-dark">
-              <Icon className="size-4" />
-            </span>
-            <div>
-              <h3 className="text-sm font-semibold tracking-tight">{title}</h3>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                {body}
-              </p>
-            </div>
-          </li>
+function ShowcaseSection() {
+  return (
+    <section id="showcase" className="scroll-mt-28">
+      <SectionIntro
+        eyebrow="Prompt starters"
+        title="Steal a prompt. Make it yours."
+        description="Every card started as a sentence. Copy the prompt into the composer above — or start from a blank idea."
+      />
+
+      <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {SHOWCASE_PROMPTS.map((item) => (
+          <ShowcaseCard key={item.title} item={item} />
         ))}
-      </ul>
+      </div>
     </section>
+  )
+}
+
+function ShowcaseCard({ item }: { item: (typeof SHOWCASE_PROMPTS)[number] }) {
+  const [copied, setCopied] = React.useState(false)
+
+  async function copyPrompt() {
+    try {
+      await navigator.clipboard.writeText(item.prompt)
+      setCopied(true)
+      window.dispatchEvent(new CustomEvent(SET_PROMPT_EVENT, { detail: item.prompt }))
+      window.setTimeout(() => setCopied(false), 1600)
+    } catch {
+      window.dispatchEvent(new CustomEvent(SET_PROMPT_EVENT, { detail: item.prompt }))
+    }
+  }
+
+  return (
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:bg-muted/20">
+      <div className="relative h-28 border-b border-border" style={{ background: `linear-gradient(145deg, ${item.accent}22, transparent 70%)` }}>
+        <div className="absolute inset-0 flex items-end p-4">
+          <span className="rounded-full border border-border bg-background/90 px-2.5 py-0.5 text-[10px] font-medium backdrop-blur-sm">
+            {item.kind}
+          </span>
+        </div>
+        <div
+          aria-hidden
+          className="absolute top-4 right-4 size-10 rounded-xl border border-white/40 shadow-sm"
+          style={{ background: item.accent }}
+        />
+      </div>
+      <div className="flex flex-1 flex-col p-4">
+        <h3 className="text-sm font-semibold tracking-tight">{item.title}</h3>
+        <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground">{item.blurb}</p>
+        <button
+          type="button"
+          onClick={() => void copyPrompt()}
+          className="mt-4 inline-flex h-9 items-center justify-center gap-2 rounded-full border border-border bg-background px-3 text-xs font-medium transition-colors hover:bg-muted"
+        >
+          {copied ? <CheckIcon className="size-3.5 text-emerald-600" /> : <CopyIcon className="size-3.5" />}
+          {copied ? "Copied" : "Copy prompt"}
+        </button>
+      </div>
+    </article>
+  )
+}
+
+function FeatureBento() {
+  return (
+    <section id="features" className="scroll-mt-28">
+      <SectionIntro
+        eyebrow="Studio"
+        title="Everything you need after the first prompt."
+        description="Canvas, themes, live preview, websites, backend, and export — designed as one editorial workspace."
+      />
+
+      <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {FEATURES.map((feature) => {
+          const Icon = feature.icon
+          return (
+            <article
+              key={feature.title}
+              className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card"
+            >
+              <div className="border-b border-border bg-muted/25 p-4">
+                <FeatureVisual kind={feature.visual} />
+              </div>
+              <div className="flex flex-1 flex-col p-5">
+                <div className="mb-3 flex size-8 items-center justify-center rounded-lg border border-border bg-background">
+                  <Icon className="size-4 text-foreground" />
+                </div>
+                <h3 className="text-base font-semibold tracking-tight">{feature.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p>
+              </div>
+            </article>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+function FeatureVisual({ kind }: { kind: (typeof FEATURES)[number]["visual"] }) {
+  if (kind === "canvas") {
+    return (
+      <div className="grid grid-cols-4 gap-1.5">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="rounded-lg border border-border bg-background p-1.5">
+            <div className="h-10 rounded-md bg-muted" />
+            <div className="mt-1 h-1 rounded-full bg-muted" />
+          </div>
+        ))}
+      </div>
+    )
+  }
+  if (kind === "themes") {
+    const packs = [
+      ["#ea580c", "#16a34a", "#fff"],
+      ["#0a0a0a", "#f97316", "#22c55e"],
+      ["#16a34a", "#f97316", "#fff"],
+      ["#db2777", "#7c3aed", "#3b82f6"],
+      ["#2563eb", "#f97316", "#fff"],
+    ]
+    return (
+      <div className="flex flex-wrap gap-2">
+        {packs.map((colors, i) => (
+          <div key={i} className="flex items-center gap-1 rounded-full border border-border bg-background px-2 py-1.5">
+            {colors.map((c) => (
+              <span key={c + i} className="size-2.5 rounded-full border border-black/10" style={{ background: c }} />
+            ))}
+          </div>
+        ))}
+      </div>
+    )
+  }
+  if (kind === "preview") {
+    return (
+      <div className="flex items-center justify-center gap-4">
+        <div className="w-16 rounded-[1rem] border border-foreground/20 bg-foreground p-1">
+          <div className="h-24 rounded-[0.75rem] bg-background p-1.5">
+            <div className="h-8 rounded-md bg-orange-100" />
+            <div className="mt-1.5 space-y-1">
+              <div className="h-1.5 rounded-full bg-muted" />
+              <div className="h-1.5 w-2/3 rounded-full bg-muted" />
+            </div>
+            <div className="mt-2 h-5 rounded-full bg-orange-500" />
+          </div>
+        </div>
+        <div className="flex size-14 items-center justify-center rounded-xl border border-border bg-background">
+          <QrCodeIcon className="size-7 text-foreground/80" />
+        </div>
+      </div>
+    )
+  }
+  if (kind === "website") {
+    return (
+      <div className="rounded-xl border border-border bg-background p-3">
+        <div className="h-4 w-1/3 rounded bg-foreground/90" />
+        <div className="mt-2 h-2 w-2/3 rounded bg-muted" />
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className="h-8 rounded-md bg-muted" />
+          <div className="h-8 rounded-md bg-muted" />
+          <div className="h-8 rounded-md bg-muted" />
+        </div>
+      </div>
+    )
+  }
+  if (kind === "backend") {
+    return (
+      <div className="flex flex-wrap gap-2">
+        {["AI", "Backend", "Powers", "Ops", "Export", "Publish"].map((label) => (
+          <span key={label} className="rounded-md border border-border bg-background px-2.5 py-1 text-[11px] font-medium">
+            {label}
+          </span>
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-[#0b1020] p-3 font-mono text-[10px] leading-relaxed text-emerald-300/90">
+      <p>{`// NibbleApp.tsx`}</p>
+      <p className="text-sky-300/90">{`export function SignIn() {`}</p>
+      <p className="pl-3 text-amber-200/90">{`return <Screen theme="ember" />`}</p>
+      <p className="text-sky-300/90">{`}`}</p>
+    </div>
   )
 }
 
 function LandingPricing() {
-  const cards = [
-    {
-      plan: "free" as const,
-      price: "₦0",
-      period: "forever",
-      features: [
-        `${FREE_SIGNUP_CREDITS} welcome + ${FREE_DAILY_CREDITS}/day (max ${FREE_DAILY_MONTHLY_CAP}/mo)`,
-        `${PLANS.free.maxProjects} projects`,
-        `Up to ${PLANS.free.maxScreens} screens per project`,
-        "Publish as a website",
-      ],
-    },
-    {
-      plan: "starter" as const,
-      price: starterPackPriceLabel(),
-      period: "for 3 months",
-      featured: true,
-      features: [
-        `${weeklyCreditsFor("starter")} credits every week`,
-        "Pay once — no auto-renew",
-        `${PLANS.starter.maxProjects} projects`,
-        nativePublishFeature("starter") || "Publish as a website",
-      ],
-    },
-    {
-      plan: "builder" as const,
-      price: planPriceLabel("builder"),
-      period: "per month",
-      features: [
-        `${weeklyCreditsFor("builder")} credits every week`,
-        "Unlimited projects",
-        `Up to ${PLANS.builder.maxScreens} screens per project`,
-        nativePublishFeature("builder") || "Publish as a website",
-      ],
-    },
-  ]
+  const { openSignIn } = useSignInDialog()
 
   return (
     <section id="pricing" className="scroll-mt-28">
-      <div className="mx-auto max-w-2xl text-center">
-        <Eyebrow>Pricing</Eyebrow>
-        <h2 className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.08]">
-          Priced in naira for Nigerian builders
-        </h2>
-        <p className="mt-5 text-base text-pretty text-muted-foreground sm:text-lg">
-          Start free. Grab Starter for {starterPackPriceLabel()} / 3 months — pay once, build for 90 days.
-        </p>
-      </div>
+      <SectionIntro
+        eyebrow="Lifetime Deal · Launch Pricing"
+        title="Pay once. Build for life."
+        description="Launch pricing for builders who want mobile apps, websites, and publish workflows without a monthly trap."
+      />
 
-      <div className="mx-auto mt-12 grid max-w-5xl items-stretch gap-5 md:grid-cols-3">
-        {cards.map((card) => (
+      <div className="mx-auto mt-12 grid max-w-5xl items-stretch gap-4 md:grid-cols-3">
+        {LIFETIME_PLANS.map((plan) => (
           <article
-            key={card.plan}
+            key={plan.name}
             className={cn(
-              "relative flex flex-col gap-6 overflow-hidden rounded-[2rem] p-7",
-              card.featured
-                ? "bg-linear-to-br from-brand to-brand-deep text-white shadow-xl shadow-brand/30"
-                : "border border-border/70 bg-card/70 shadow-[0_24px_60px_-36px_rgba(76,29,149,0.35)] backdrop-blur-xl"
+              "relative flex flex-col rounded-2xl border p-6",
+              plan.featured
+                ? "border-foreground bg-foreground text-background shadow-lg shadow-black/10"
+                : "border-border bg-card"
             )}
           >
-            {card.featured && (
-              <div aria-hidden className="pointer-events-none absolute -top-16 -right-10 size-48 rounded-full bg-brand-accent/30 blur-3xl" />
-            )}
-            <div className="relative">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-lg font-semibold tracking-tight">{PLANS[card.plan].name}</h3>
-                {card.featured && <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium">Launch offer</span>}
-              </div>
-              <p className={cn("mt-1 text-sm", card.featured ? "text-white/85" : "text-muted-foreground")}>{PLANS[card.plan].tagline}</p>
-              <p className="mt-5 flex items-baseline gap-1.5">
-                <span className="text-4xl font-semibold tracking-tight">{card.price}</span>
-                <span className={cn("text-sm", card.featured ? "text-white/80" : "text-muted-foreground")}>{card.period}</span>
-              </p>
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="text-lg font-semibold tracking-tight">{plan.name}</h3>
+              {plan.badge ? (
+                <span
+                  className={cn(
+                    "rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase",
+                    plan.featured ? "bg-background/15 text-background" : "bg-muted text-muted-foreground"
+                  )}
+                >
+                  {plan.badge}
+                </span>
+              ) : null}
             </div>
-            {card.plan === "free" ? (
-              <a
-                href="#composer"
-                className="relative inline-flex h-11 items-center justify-center rounded-full border border-border bg-background px-5 text-sm font-semibold transition-colors hover:bg-muted"
-              >
-                Get started free
-              </a>
-            ) : (
-              <Link
-                href="/pricing"
-                className={cn(
-                  "relative inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition-transform hover:scale-[1.02]",
-                  card.featured ? "bg-white text-brand-dark" : "bg-brand text-white"
-                )}
-              >
-                See {PLANS[card.plan].name}
-              </Link>
-            )}
-            <ul className="relative space-y-3">
-              {card.features.map((item) => (
-                <li key={item} className={cn("flex gap-2.5 text-sm", card.featured ? "text-white/95" : undefined)}>
+            <p className={cn("mt-1 text-sm", plan.featured ? "text-background/75" : "text-muted-foreground")}>
+              {plan.tagline}
+            </p>
+            <p className="mt-5 flex items-baseline gap-1.5">
+              <span className="text-4xl font-semibold tracking-tight">{plan.price}</span>
+              <span className={cn("text-sm", plan.featured ? "text-background/70" : "text-muted-foreground")}>
+                {plan.period}
+              </span>
+            </p>
+
+            <button
+              type="button"
+              onClick={() => openSignIn("sign-up", { reason: `Create an account to get the ${plan.name} lifetime plan.` })}
+              className={cn(
+                "mt-6 inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition-transform hover:scale-[1.02]",
+                plan.featured ? "bg-background text-foreground" : "bg-foreground text-background"
+              )}
+            >
+              Get {plan.name}
+            </button>
+
+            <ul className="mt-6 space-y-2.5">
+              {plan.features.map((item) => (
+                <li key={item} className="flex gap-2.5 text-sm">
                   <span
                     className={cn(
                       "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
-                      card.featured ? "bg-white/20" : "bg-brand/10 text-brand-dark"
+                      plan.featured ? "bg-background/15" : "border border-border bg-background"
                     )}
                   >
-                    <CheckIcon className="size-3" />
+                    <CheckIcon className={cn("size-3", plan.featured ? "text-background" : "text-emerald-600")} />
                   </span>
-                  {item}
+                  <span className={plan.featured ? "text-background/95" : undefined}>{item}</span>
                 </li>
               ))}
             </ul>
@@ -425,10 +583,9 @@ function LandingPricing() {
       </div>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        Pro ({planPriceLabel("pro")}/mo) adds iOS exports. Starter and Builder cover Android. Free apps are capped at{" "}
-        {PLANS.free.maxScreens} screens. Full details on{" "}
-        <Link href="/pricing" className="font-medium text-brand-dark underline-offset-4 hover:underline">
-          the pricing page
+        Prefer monthly naira pricing? See{" "}
+        <Link href="/pricing" className="font-medium text-foreground underline-offset-4 hover:underline">
+          current subscription plans
         </Link>
         .
       </p>
@@ -436,40 +593,41 @@ function LandingPricing() {
   )
 }
 
+function LandingFaq() {
+  return (
+    <section id="faq" className="scroll-mt-28">
+      <SectionIntro eyebrow="FAQ" title="A few things you might be wondering." />
+      <Accordion className="mx-auto mt-8 max-w-2xl border-t border-border">
+        {FAQ_ITEMS.map(({ question, answer }) => (
+          <AccordionItem key={question} value={question} className="border-border">
+            <AccordionTrigger className="py-4 text-base hover:no-underline">{question}</AccordionTrigger>
+            <AccordionContent className="pb-4 text-sm leading-relaxed text-muted-foreground">
+              {answer}
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </section>
+  )
+}
+
 export function ClosingCta() {
   return (
-    <section className="relative overflow-hidden rounded-[2.5rem] border border-border/70 bg-card/55 px-6 py-16 text-center shadow-[0_40px_100px_-48px_rgba(76,29,149,0.4)] backdrop-blur-xl sm:px-12 sm:py-20">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-20 left-1/2 size-72 -translate-x-1/2 rounded-full bg-brand/25 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-24 right-0 size-64 rounded-full bg-brand-accent/20 blur-3xl"
-      />
-      <div className="relative mx-auto max-w-3xl">
-        <h2 className="text-4xl font-semibold tracking-tight text-balance sm:text-6xl sm:leading-[1.05]">
-          Don&apos;t Just Dream About It. Build It.
+    <section className="rounded-2xl border border-border bg-card px-6 py-14 text-center sm:px-12 sm:py-16">
+      <div className="mx-auto max-w-2xl">
+        <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.08]">
+          Prompt it. Preview it. Publish it.
         </h2>
-        <div className="mt-6 space-y-4 text-base text-pretty text-muted-foreground sm:text-lg">
-          <p>
-            That app you&apos;ve been imagining? That business idea you&apos;ve
-            been thinking about? That platform you wish existed?
-          </p>
-          <p>
-            Tell Dreamera about your dream. Let&apos;s turn it into something
-            real.
-          </p>
-        </div>
+        <p className="mt-4 text-base text-pretty text-muted-foreground sm:text-lg">
+          Multi-screen mobile apps, Light & Dark themes, live phone preview, cloud backend, and a built-in AI website
+          builder — in one studio.
+        </p>
         <a
           href="#composer"
-          className="mt-9 inline-flex h-12 items-center justify-center rounded-full bg-foreground px-6 text-sm font-semibold text-background shadow-lg transition-transform hover:scale-[1.03]"
+          className="mt-8 inline-flex h-11 items-center justify-center rounded-full bg-foreground px-6 text-sm font-semibold text-background transition-transform hover:scale-[1.02]"
         >
-          Bring My Dream to Life
+          Start building
         </a>
-        <p className="mt-5 text-sm text-muted-foreground italic">
-          Dream it. Describe it. Dreamera builds it.
-        </p>
       </div>
     </section>
   )
