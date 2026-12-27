@@ -11,11 +11,11 @@ export function Logo({
     <span className="inline-flex items-center gap-2.5">
       <span
         className={cn(
-          "relative flex size-8 items-center justify-center rounded-xl bg-brand text-white shadow-md shadow-brand/30",
+          "relative flex size-8 items-center justify-center rounded-xl bg-brand text-white shadow-sm shadow-brand/25",
           className
         )}
       >
-        <span className="text-[1.15rem] leading-none font-bold">D</span>
+        <span className="text-[1.05rem] leading-none font-bold tracking-tight">B</span>
         <svg
           aria-hidden
           viewBox="0 0 12 12"
@@ -28,7 +28,7 @@ export function Logo({
         </svg>
       </span>
       {showText && (
-        <span className="text-lg font-bold tracking-tight">Dreamera</span>
+        <span className="text-lg font-bold tracking-tight">BuildDora</span>
       )}
     </span>
   )

@@ -20,7 +20,7 @@ import {
 
 import { useAuth } from "@/lib/auth-client"
 import { IMAGE_CREDITS, isUpgradeReason } from "@/lib/plans"
-import { QUICK_PROMPTS } from "@/lib/home-data"
+import { QUICK_PROMPTS, SET_PROMPT_EVENT } from "@/lib/home-data"
 import {
   ACCEPTED_ASSET_TYPES,
   AGENT_MODE_DESCRIPTIONS,
@@ -331,6 +331,18 @@ export function PromptComposer() {
   }, [])
 
   React.useEffect(() => {
+    function onSetPrompt(event: Event) {
+      const detail = (event as CustomEvent<string>).detail
+      if (typeof detail !== "string" || !detail.trim() || isSubmitting) return
+      applySuggestion(detail.trim().slice(0, MAX_PROMPT_LENGTH))
+      document.getElementById("composer")?.scrollIntoView({ behavior: "smooth", block: "center" })
+    }
+    window.addEventListener(SET_PROMPT_EVENT, onSetPrompt)
+    return () => window.removeEventListener(SET_PROMPT_EVENT, onSetPrompt)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSubmitting])
+
+  React.useEffect(() => {
     if (!resumeAfterAuth || isSessionPending) return
     setResumeAfterAuth(false)
     // Only continue if sign-in actually succeeded; otherwise the prompt just stays in the box.
@@ -446,21 +458,16 @@ export function PromptComposer() {
   return (
     <div className="w-full">
       <div className="group/composer relative">
-        {/* Soft glow behind the composer */}
-        <div
-          aria-hidden
-          className="absolute -inset-4 rounded-[2.75rem] bg-linear-to-r from-brand/25 via-brand-accent/15 to-brand/20 opacity-70 blur-3xl transition-opacity duration-500 group-focus-within/composer:opacity-100"
-        />
         <form
           onSubmit={handleSubmit}
           {...dragHandlers}
           aria-busy={isSubmitting}
           className={cn(
-            "relative rounded-[2.25rem] border border-border/70 bg-card/55 p-px shadow-[0_28px_70px_-24px_rgba(76,29,149,0.4)] ring-1 ring-black/[0.03] backdrop-blur-xl transition-[box-shadow,background] focus-within:border-brand/40 focus-within:shadow-[0_28px_70px_-20px_rgba(124,58,237,0.45)] dark:ring-white/[0.04]",
-            isDragging && "border-brand/50 ring-brand/20"
+            "relative rounded-2xl border border-border bg-card p-px shadow-[0_16px_40px_-28px_rgba(15,23,42,0.35)] transition-[box-shadow,border-color] focus-within:border-foreground/25 focus-within:shadow-[0_20px_48px_-28px_rgba(15,23,42,0.4)]",
+            isDragging && "border-brand/50 ring-1 ring-brand/20"
           )}
         >
-          <div className="relative rounded-[calc(2.25rem-1px)] bg-card/80 p-2.5 backdrop-blur-xl">
+          <div className="relative rounded-[calc(1rem-1px)] bg-card p-2.5 sm:rounded-[calc(1rem-1px)]">
             {isDragging && (
               <div className="pointer-events-none absolute inset-1.5 z-10 flex flex-col items-center justify-center gap-2 rounded-[2rem] border-2 border-dashed border-brand/30 bg-brand/5 text-brand-dark">
                 <UploadCloudIcon className="size-7" />
@@ -505,7 +512,7 @@ export function PromptComposer() {
             )}
 
             <label htmlFor="prompt" className="sr-only">
-              Describe the dream app you want to build
+              Describe your mobile app or website
             </label>
             <textarea
               id="prompt"
@@ -523,8 +530,8 @@ export function PromptComposer() {
                   : mode === "plan"
                   ? "Describe what you want to build — we'll plan step by step from app name to final result…"
                   : mode === "chat"
-                    ? "Chat about your app idea — explore features, ask questions, or brainstorm…"
-                    : "Describe your dream app… e.g. A marketplace where local makers sell what they create"
+                    ? "Chat about your app or website idea — explore features, ask questions, or brainstorm…"
+                    : "Describe your mobile app or website… e.g. A food delivery app with menus and live order tracking"
               }
               className="field-sizing-content block max-h-64 min-h-24 w-full resize-none bg-transparent px-3 pt-3 pb-2 text-base leading-relaxed outline-none placeholder:text-muted-foreground/70"
             />

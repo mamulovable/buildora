@@ -13,9 +13,21 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Dreamera — Your dream. Our AI. Your creation.",
+  title: "BuildDora — Lovable for iOS & Android mobile apps",
   description:
-    "Got a dream app in mind? Describe it and Dreamera's AI helps you design, build, and bring it to life. No coding expertise required.",
+    "Prompt to a multi-screen mobile app, switch Light & Dark themes, test in a live phone preview, connect a cloud backend, and publish in minutes. Built-in AI website builder included.",
+  openGraph: {
+    title: "BuildDora — Lovable for iOS & Android mobile apps",
+    description:
+      "AI Mobile App & Website Studio for iOS, Android & Web. Multi-screen canvas, live phone preview, Cloud Backend, Code Export & Publish.",
+    siteName: "BuildDora",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "BuildDora — Lovable for iOS & Android mobile apps",
+    description:
+      "Prompt to a multi-screen mobile app, switch themes, preview live, connect a backend, and publish — plus a built-in AI website builder.",
+  },
 };
 
 export default function RootLayout({

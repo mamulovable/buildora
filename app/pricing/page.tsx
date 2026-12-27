@@ -24,7 +24,7 @@ import {
 import { getCurrentUser } from "@/lib/session"
 
 export const metadata: Metadata = {
-  title: "Pricing — Dreamera",
+  title: "Pricing — BuildDora",
   description: "Start free in naira. Starter, Builder, and Pro plans with weekly credit refills for building apps with AI.",
 }
 
