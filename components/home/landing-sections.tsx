@@ -99,14 +99,24 @@ const MONTHLY_PLANS = CHECKOUT_PLAN_IDS.map((id) => ({
   featured: id === "pro",
   badge: id === "pro" ? "Most Popular" : undefined,
   tagline: PLANS[id].tagline,
-  features: [
-    PLANS[id].maxProjects === null ? "Unlimited active projects" : `${PLANS[id].maxProjects} active projects`,
-    `${PLAN_MONTHLY_CREDITS[id].toLocaleString()} AI credits/month`,
-    "Multi-screen canvas",
-    "Cloud Backend",
-    "Full Code Export",
-    nativePublishFeature(id) || "Publish as a website",
-  ],
+  features:
+    id === "starter"
+      ? [
+          `${PLANS[id].maxProjects} active projects`,
+          `${PLAN_MONTHLY_CREDITS[id].toLocaleString()} AI credits/month`,
+          "Multi-screen visual canvas",
+          "Light & Dark themes",
+          "Live phone and QR preview",
+          "Code view",
+        ]
+      : [
+          `${PLANS[id].maxProjects} active projects`,
+          `${PLAN_MONTHLY_CREDITS[id].toLocaleString()} AI credits/month`,
+          "Multi-screen canvas",
+          "Cloud Backend",
+          "Full Code Export",
+          nativePublishFeature(id) || "Publish as a website",
+        ],
 }))
 
 const FAQ_ITEMS = [
