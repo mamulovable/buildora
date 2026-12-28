@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { NextResponse } from "next/server"
 import { and, count, eq, gte, lt, sql } from "drizzle-orm"
 
-import { builderCalls, builds, creditTransactions, db, projects, screens, users, type Project } from "@/db"
+import { builderCalls, builds, creditTransactions, db, ltdPlans, projects, screens, users, type Project } from "@/db"
 import type { AppPlan } from "@/lib/agent-protocol"
 import { readBuilderRoute } from "@/lib/agent/provider-settings"
 import {
@@ -46,16 +46,30 @@ function notEnoughCredits(needed: number) {
   return new PlanLimitError("credits", `This needs ${needed} credits, and you don't have enough left.`, 402)
 }
 
-function projectLimitReached(maxProjects: number) {
+function projectLimitReached(maxProjects: number, planName = "Free") {
   const next = PLANS[suggestedUpgradePlan("free")].name
   return new PlanLimitError(
     "projects",
-    `The Free plan includes ${maxProjects} projects. Upgrade to ${next} for more projects, or delete one to make room.`
+    `The ${planName} plan includes ${maxProjects} projects. Upgrade to ${next} for more projects, or delete one to make room.`
   )
 }
 
-export function screenLimitMessage(plan: PlanId) {
-  return `The ${PLANS[plan].name} plan allows ${PLANS[plan].maxScreens} screens per project.`
+export function screenLimitMessage(plan: PlanId, maxScreens = PLANS[plan].maxScreens) {
+  return `The ${PLANS[plan].name} plan allows ${maxScreens} screens per project.`
+}
+
+async function ltdPlanForUser(userId: number) {
+  const [row] = await db
+    .select({
+      name: ltdPlans.name,
+      maxProjects: ltdPlans.maxProjects,
+      maxScreens: ltdPlans.maxScreens,
+      monthlyCredits: ltdPlans.monthlyCredits,
+    })
+    .from(users)
+    .innerJoin(ltdPlans, eq(ltdPlans.id, users.ltdPlanId))
+    .where(eq(users.id, userId))
+  return row ?? null
 }
 
 /** Stops a chat with the agent, or a new project, that no change could come out of. */
@@ -166,10 +180,12 @@ export async function chargeForBuild(project: Pick<Project, "id" | "userId">, pl
   const rows = await db.select({ slug: screens.slug, code: screens.code }).from(screens).where(eq(screens.projectId, project.id))
   // Someone who has downgraded keeps a bigger app they've built, but can't build more of it.
   const hasUnbuilt = plan.screens.some((screen) => !rows.some((row) => row.slug === screen.id && row.code))
-  if (hasUnbuilt && plan.screens.length > PLANS[userPlan].maxScreens) {
+  const ltd = await ltdPlanForUser(project.userId).catch(() => null)
+  const maxScreens = ltd?.maxScreens ?? PLANS[userPlan].maxScreens
+  if (hasUnbuilt && plan.screens.length > maxScreens) {
     throw new PlanLimitError(
       "screens",
-      `${screenLimitMessage(userPlan)} Upgrade to ${PLANS[suggestedUpgradePlan(userPlan)].name} to build this one, or remove some screens.`
+      `${screenLimitMessage(userPlan, maxScreens)} Upgrade to ${PLANS[suggestedUpgradePlan(userPlan)].name} to build this one, or remove some screens.`
     )
   }
 
@@ -415,7 +431,8 @@ export async function ensureDailyCredits(userId: number, plan: PlanId) {
 }
 
 export async function hasProjectSlot(userId: number, plan: PlanId) {
-  const maxProjects = PLANS[plan].maxProjects
+  const ltd = await ltdPlanForUser(userId).catch(() => null)
+  const maxProjects = ltd?.maxProjects ?? PLANS[plan].maxProjects
   if (maxProjects === null) return true
   const [{ owned }] = await db.select({ owned: count() }).from(projects).where(eq(projects.userId, userId))
   return owned < maxProjects
@@ -423,16 +440,31 @@ export async function hasProjectSlot(userId: number, plan: PlanId) {
 
 export function assertProjectSlot(hasSlot: boolean, plan: PlanId) {
   const maxProjects = PLANS[plan].maxProjects
-  if (!hasSlot && maxProjects !== null) throw projectLimitReached(maxProjects)
+  if (!hasSlot && maxProjects !== null) throw projectLimitReached(maxProjects, PLANS[plan].name)
 }
 
 /** Checks for room again inside the transaction creating a project. The lock makes two requests at once take turns. */
 export async function claimProjectSlot(tx: Transaction, userId: number) {
-  const [owner] = await tx.select({ plan: users.plan }).from(users).where(eq(users.id, userId)).for("update")
-  const maxProjects = PLANS[owner.plan].maxProjects
+  const [owner] = await tx
+    .select({ plan: users.plan, ltdPlanId: users.ltdPlanId })
+    .from(users)
+    .where(eq(users.id, userId))
+    .for("update")
+  let maxProjects = PLANS[owner.plan].maxProjects
+  let planName = PLANS[owner.plan].name
+  if (owner.ltdPlanId) {
+    const [ltd] = await tx
+      .select({ maxProjects: ltdPlans.maxProjects, name: ltdPlans.name })
+      .from(ltdPlans)
+      .where(eq(ltdPlans.id, owner.ltdPlanId))
+    if (ltd) {
+      maxProjects = ltd.maxProjects
+      planName = `${ltd.name} LTD`
+    }
+  }
   if (maxProjects === null) return
   const [{ owned }] = await tx.select({ owned: count() }).from(projects).where(eq(projects.userId, userId))
-  if (owned >= maxProjects) throw projectLimitReached(maxProjects)
+  if (owned >= maxProjects) throw projectLimitReached(maxProjects, planName)
 }
 
 /**
@@ -466,8 +498,9 @@ export async function grantPeriodCredits(userId: number, amount: number, referen
  * pool through grantPlanCredits. Idempotent per `monthly:{userId}:{YYYY-MM}`.
  */
 export async function ensureMonthlyCredits(userId: number, plan: PlanId) {
-  if (!isPaidPlan(plan)) return 0
-  const monthly = monthlyCreditsFor(plan)
+  const ltd = await ltdPlanForUser(userId).catch(() => null)
+  if (!ltd && !isPaidPlan(plan)) return 0
+  const monthly = ltd?.monthlyCredits ?? monthlyCreditsFor(plan)
   if (monthly <= 0) return 0
   const month = utcMonthKey()
 
@@ -554,6 +587,23 @@ export async function grantMonthlyCredits(userId: number, reference: string) {
 export async function endProPlan(userId: number, reference: string) {
   await db.transaction(async (tx) => {
     const [user] = await tx.select().from(users).where(eq(users.id, userId)).for("update")
+    if (user.ltdPlanId) {
+      const [ltd] = await tx.select().from(ltdPlans).where(eq(ltdPlans.id, user.ltdPlanId))
+      if (ltd) {
+        const entitlement = ltd.entitlement === "pro" || ltd.entitlement === "agency" ? ltd.entitlement : "starter"
+        await tx
+          .update(users)
+          .set({
+            plan: entitlement,
+            monthlyCredits: ltd.monthlyCredits,
+            stripeSubscriptionId: null,
+            currentPeriodEnd: null,
+            cancelAtPeriodEnd: false,
+          })
+          .where(eq(users.id, userId))
+        return
+      }
+    }
     await tx
       .update(users)
       .set({ plan: "free", monthlyCredits: 0, stripeSubscriptionId: null, currentPeriodEnd: null, cancelAtPeriodEnd: false })

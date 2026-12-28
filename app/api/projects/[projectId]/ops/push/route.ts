@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm"
 
 import { db, projects } from "@/db"
 import { ensureProjectSchema } from "@/lib/db-schema"
-import { isPaidPlan } from "@/lib/plans"
+import { canUseOps } from "@/lib/ltd"
 import { broadcastPush, PushOpsError } from "@/lib/ops/push"
 import { getCurrentUser } from "@/lib/session"
 
@@ -33,8 +33,8 @@ async function ownedProject(projectId: string) {
 export async function POST(request: Request, { params }: { params: Promise<{ projectId: string }> }) {
   const { failure, project, user } = await ownedProject((await params).projectId)
   if (failure) return failure
-  if (!isPaidPlan(user.plan)) {
-    return error("Push notifications are part of Starter and higher plans.", 403, "credits")
+  if (!canUseOps(user)) {
+    return error("Push notifications are part of Agency LTD, or Starter and higher monthly plans.", 403, "ops")
   }
 
   const body = (await request.json().catch(() => null)) as {

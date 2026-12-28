@@ -287,6 +287,8 @@ async function respond(
   const { confirmed, plan, changes } = await runPlannerTurn(run, project, assets, {
     plan: user.plan,
     credits: creditsLeft,
+    ops: user.ltd ? user.ltd.features.ops : undefined,
+    maxScreens: user.ltd?.maxScreens,
   })
   if (!changes && (!confirmed || !plan)) return
 

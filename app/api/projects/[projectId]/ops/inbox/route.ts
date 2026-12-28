@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm"
 import { db, projects } from "@/db"
 import { ensureProjectSchema } from "@/lib/db-schema"
 import { createInboxMessage, InboxOpsError, setProjectInboxEnabled } from "@/lib/ops/inbox"
-import { isPaidPlan } from "@/lib/plans"
+import { canUseOps } from "@/lib/ltd"
 import { getCurrentUser } from "@/lib/session"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -30,8 +30,8 @@ async function ownedProject(projectId: string) {
 export async function POST(request: Request, { params }: { params: Promise<{ projectId: string }> }) {
   const { failure, project, user } = await ownedProject((await params).projectId)
   if (failure) return failure
-  if (!isPaidPlan(user.plan)) {
-    return error("In-app notifications are part of Starter and higher plans.", 403, "credits")
+  if (!canUseOps(user)) {
+    return error("In-app notifications are part of Agency LTD, or Starter and higher monthly plans.", 403, "ops")
   }
 
   const body = (await request.json().catch(() => null)) as {

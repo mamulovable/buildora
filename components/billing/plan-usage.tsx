@@ -21,9 +21,11 @@ import { Progress } from "@/components/ui/progress"
 
 /** The person's plan and what's left of it. */
 export function PlanUsage({ user, projectCount }: { user: SessionUser; projectCount: number }) {
-  const paid = isPaidPlan(user.plan)
-  const { maxProjects } = PLANS[user.plan]
-  const allowance = paid ? monthlyCreditsFor(user.plan) : FREE_SIGNUP_CREDITS + FREE_DAILY_MONTHLY_CAP
+  const paid = isPaidPlan(user.plan) || Boolean(user.ltd)
+  const maxProjects = user.ltd?.maxProjects ?? PLANS[user.plan].maxProjects
+  const monthlyAllowance = user.ltd?.monthlyCredits ?? monthlyCreditsFor(user.plan)
+  const allowance = paid ? monthlyAllowance : FREE_SIGNUP_CREDITS + FREE_DAILY_MONTHLY_CAP
+  const planName = user.ltd ? `${user.ltd.name} LTD` : PLANS[user.plan].name
   const low = user.credits < EDIT_CREDITS
   const projectsFull = maxProjects !== null && projectCount >= maxProjects
   const periodEnd = user.currentPeriodEnd && format(new Date(user.currentPeriodEnd), "MMM d")
@@ -35,7 +37,7 @@ export function PlanUsage({ user, projectCount }: { user: SessionUser; projectCo
         <p className="text-xs text-muted-foreground">Current plan</p>
         <p className={cn("mt-1 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold", paid ? "bg-brand text-white" : "bg-brand/10 text-brand-dark")}>
           {paid && <SparklesIcon className="size-3.5" />}
-          {PLANS[user.plan].name}
+          {planName}
         </p>
       </div>
 
@@ -54,7 +56,9 @@ export function PlanUsage({ user, projectCount }: { user: SessionUser; projectCo
               ? `${FREE_DAILY_CREDITS} free credits drip each day (up to ${FREE_DAILY_MONTHLY_CAP}/mo). Permanent credits never expire.`
               : user.cancelAtPeriodEnd
                 ? `Monthly credits end with ${PLANS[user.plan].name} on ${periodEnd}.`
-                : `${monthlyCreditsFor(user.plan).toLocaleString()} credits refill each month. Plan renews ${periodEnd ? `on ${periodEnd}` : "monthly"}.`}
+                : user.ltd
+                  ? `${monthlyAllowance.toLocaleString()} credits refill each month on this lifetime plan.`
+                  : `${monthlyAllowance.toLocaleString()} credits refill each month. Plan renews ${periodEnd ? `on ${periodEnd}` : "monthly"}.`}
         </p>
       </div>
 
@@ -65,7 +69,7 @@ export function PlanUsage({ user, projectCount }: { user: SessionUser; projectCo
         </p>
         {maxProjects !== null && <Progress value={Math.min((projectCount / maxProjects) * 100, 100)} aria-label="Projects used" className="mt-2" />}
         <p className={cn("mt-1.5 text-xs", projectsFull ? "font-medium text-destructive" : "text-muted-foreground")}>
-          {maxProjects === null ? "Unlimited on this plan." : projectsFull ? "You've used all your projects." : `Up to ${PLANS[user.plan].maxScreens} screens each.`}
+          {maxProjects === null ? "Unlimited on this plan." : projectsFull ? "You've used all your projects." : `Up to ${user.ltd?.maxScreens ?? PLANS[user.plan].maxScreens} screens each.`}
         </p>
       </div>
 

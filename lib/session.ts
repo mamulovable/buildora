@@ -4,6 +4,9 @@ import { eq } from "drizzle-orm"
 import { db, users, type User } from "@/db"
 import { endProPlan, ensureDailyCredits, ensureMonthlyCredits } from "@/lib/billing/credits"
 import { getAuthSession, type AuthUser } from "@/lib/cloudhike-auth"
+import { loadLtdPlanForUser } from "@/lib/ltd"
+import type { LtdSessionPlan } from "@/lib/ltd-types"
+import { ensureLtdSchema } from "@/lib/ltd-schema"
 import { isPaidPlan, type PlanId } from "@/lib/plans"
 
 export const SESSION_COOKIE = "appforge_session"
@@ -78,6 +81,8 @@ export type SessionUser = {
   cancelAtPeriodEnd: boolean
   /** True when their email is in ADMIN_EMAILS. */
   isAdmin: boolean
+  /** Lifetime deal, when they redeemed a code. Limits and features come from this plan. */
+  ltd: LtdSessionPlan | null
 }
 
 function isAdminEmail(email: string) {
@@ -88,7 +93,12 @@ function isAdminEmail(email: string) {
   return allowed.includes(email.toLowerCase())
 }
 
-export function toSessionUser(user: User, authUser: AuthUser): SessionUser {
+export async function sessionUserWithLtd(user: User, authUser: AuthUser): Promise<SessionUser> {
+  const ltd = await loadLtdPlanForUser(user).catch(() => null)
+  return toSessionUser(user, authUser, ltd)
+}
+
+export function toSessionUser(user: User, authUser: AuthUser, ltd: LtdSessionPlan | null = null): SessionUser {
   return {
     id: user.id,
     name: user.name ?? authUser.name,
@@ -100,6 +110,7 @@ export function toSessionUser(user: User, authUser: AuthUser): SessionUser {
     currentPeriodEnd: user.currentPeriodEnd?.toISOString() ?? null,
     cancelAtPeriodEnd: user.cancelAtPeriodEnd,
     isAdmin: isAdminEmail(user.email),
+    ltd,
   }
 }
 
@@ -112,10 +123,20 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   if (!session) return null
 
   let user = await ensureUser(session.user)
+  await ensureLtdSchema().catch((error) => {
+    console.error("Ensuring the LTD schema failed", error)
+  })
   // A scheduled cancellation, or a period paid outside Bachs, ends when that date passes.
   // An active Bachs subscription renews on its own, so a late invoice must not drop the plan.
+  // Lifetime deals never expire with a billing period.
   const renewsWithBachs = user.stripeSubscriptionId?.startsWith("sub_") && !user.cancelAtPeriodEnd
-  if (isPaidPlan(user.plan) && user.currentPeriodEnd && user.currentPeriodEnd.getTime() <= Date.now() && !renewsWithBachs) {
+  if (
+    !user.ltdPlanId &&
+    isPaidPlan(user.plan) &&
+    user.currentPeriodEnd &&
+    user.currentPeriodEnd.getTime() <= Date.now() &&
+    !renewsWithBachs
+  ) {
     await endProPlan(user.id, `ended:period:${user.currentPeriodEnd.toISOString()}`)
     user = {
       ...user,
@@ -126,11 +147,12 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
       cancelAtPeriodEnd: false,
     }
   }
+  const ltd = await loadLtdPlanForUser(user).catch(() => null)
   // Free drip: once per UTC day into permanent credits (capped per month).
   const daily = await ensureDailyCredits(user.id, user.plan).catch(() => 0)
   if (daily > 0) user = { ...user, credits: user.credits + daily }
   // Paid plans: fill this month's credits once if the period pool is short.
   const monthly = await ensureMonthlyCredits(user.id, user.plan).catch(() => 0)
   if (monthly > 0) user = { ...user, monthlyCredits: user.monthlyCredits + monthly }
-  return toSessionUser(user, session.user)
+  return toSessionUser(user, session.user, ltd)
 }

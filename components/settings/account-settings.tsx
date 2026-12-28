@@ -48,8 +48,13 @@ export function AccountSettings() {
       <section className="rounded-[2rem] border border-border/60 bg-card/70 p-6 shadow-[0_8px_32px_-12px_rgba(76,29,149,0.15)]">
         <h2 className="text-lg font-semibold tracking-tight">Plan and billing</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          You&apos;re on {PLANS[user.plan].name}
-          {isPaidPlan(user.plan) && user.plan !== "builder" ? ` (${planPriceLabel(user.plan)}/mo)` : ""}.{" "}
+          You&apos;re on {user.ltd ? `${user.ltd.name} LTD` : PLANS[user.plan].name}
+          {user.ltd
+            ? ` ($${user.ltd.priceUsd} one-time)`
+            : isPaidPlan(user.plan) && user.plan !== "builder"
+              ? ` (${planPriceLabel(user.plan)}/mo)`
+              : ""}
+          .{" "}
           {user.credits.toLocaleString()} credits remaining.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
@@ -58,6 +63,9 @@ export function AccountSettings() {
           </Button>
           <Button variant="outline" className="h-10 rounded-full px-4" render={<Link href="/pricing" />} nativeButton={false}>
             {isPaidPlan(user.plan) ? "Manage plan" : "Upgrade plan"}
+          </Button>
+          <Button variant="outline" className="h-10 rounded-full px-4" render={<Link href="/redeem" />} nativeButton={false}>
+            Redeem LTD code
           </Button>
         </div>
       </section>

@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm"
 
 import { db, projects } from "@/db"
 import { disconnectProject, getBackendStatus, linkProject } from "@/lib/cloudhike/backend"
+import { requireFeature } from "@/lib/ltd"
 import { getCurrentUser } from "@/lib/session"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -33,6 +34,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pro
 export async function POST(_request: Request, { params }: { params: Promise<{ projectId: string }> }) {
   const { failure, project, user } = await ownedProject((await params).projectId)
   if (failure) return failure
+  const denied = await requireFeature(
+    user,
+    "cloudBackend",
+    "Cloud Backend is part of Pro LTD and higher. Redeem a Pro code or upgrade to connect a backend."
+  )
+  if (denied) return denied
   const status = await getBackendStatus(project.id, user.id)
   if (!status.accountConnected) return error("Connect your CloudHike account first.", 409)
   await linkProject(project.id)

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { GITHUB_STATE_COOKIE, GITHUB_STATE_MAX_AGE } from "@/lib/github/connect-state"
 import { githubAuthorizeUrl, githubCallbackUrl, isGitHubAvailable } from "@/lib/github/client"
+import { hasFeature } from "@/lib/ltd"
 import { getProjectAccess } from "@/lib/project-access"
 import { getCurrentUser } from "@/lib/session"
 
@@ -14,6 +15,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const access = await getProjectAccess(projectId, user.id)
   if (access?.role !== "owner") return new NextResponse("Project not found.", { status: 404 })
+  if (!hasFeature(user, "githubPush")) {
+    return NextResponse.redirect(new URL(`/workspace/${projectId}?github=upgrade`, request.url))
+  }
   if (!isGitHubAvailable()) return NextResponse.redirect(new URL(`/workspace/${projectId}?github=error`, request.url))
 
   // Ties the callback to this browser and project, so nobody can plant their own GitHub account here.

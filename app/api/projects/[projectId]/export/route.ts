@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { strToU8, zipSync } from "fflate"
 
+import { requireFeature } from "@/lib/ltd"
 import { ExportUnavailableError, getProjectAccess, loadProjectExport } from "@/lib/project-access"
 import { getCurrentUser } from "@/lib/session"
 
@@ -17,6 +18,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pro
   try {
     const access = await getProjectAccess(projectId, user.id)
     if (!access) return error("Project not found.", 404)
+    if (access.role === "owner") {
+      const denied = await requireFeature(
+        user,
+        "codeExport",
+        "ZIP export is part of Pro LTD and higher. Redeem a Pro code or upgrade to download the project."
+      )
+      if (denied) return denied
+    }
 
     const { slug, files } = await loadProjectExport(access.project)
     const archive = zipSync(

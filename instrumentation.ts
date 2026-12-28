@@ -5,6 +5,8 @@ export async function register() {
     try {
       const { ensureProjectSchema } = await import("./lib/db-schema")
       await ensureProjectSchema()
+      const { ensureLtdSchema } = await import("./lib/ltd-schema")
+      await ensureLtdSchema()
     } catch (error) {
       console.error("Ensuring the project schema failed", error)
     }

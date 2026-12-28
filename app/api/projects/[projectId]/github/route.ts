@@ -10,6 +10,7 @@ import {
   pushProject,
 } from "@/lib/github/projects"
 import type { GitHubPushEvent } from "@/lib/github-protocol"
+import { requireFeature } from "@/lib/ltd"
 import { ExportUnavailableError, getProjectAccess } from "@/lib/project-access"
 import { getCurrentUser, type SessionUser } from "@/lib/session"
 
@@ -29,6 +30,12 @@ async function ownedProject({ params }: Context) {
   if (!user) return { failure: error("Please sign in to continue.", 401) }
   const access = await getProjectAccess(projectId, user.id)
   if (access?.role !== "owner") return { failure: error("Project not found.", 404) }
+  const denied = await requireFeature(
+    user,
+    "githubPush",
+    "GitHub push is part of Pro LTD and higher. Redeem a Pro code or upgrade to push this project."
+  )
+  if (denied) return { failure: denied }
   return { user: user as SessionUser, project: access.project }
 }
 

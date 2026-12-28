@@ -42,6 +42,31 @@ const REASONS: Record<UpgradeReason, { icon: LucideIcon; title: string; descript
     description: () =>
       "Pro and Agency export Android and iOS builds for Google Play and the App Store. You can still publish as a website on Free and Starter.",
   },
+  export: {
+    icon: SmartphoneIcon,
+    title: "Unlock code export",
+    description: () => "ZIP export is part of Pro and higher, including Pro LTD.",
+  },
+  github: {
+    icon: SmartphoneIcon,
+    title: "Unlock GitHub push",
+    description: () => "GitHub push is part of Pro and higher, including Pro LTD.",
+  },
+  backend: {
+    icon: SparklesIcon,
+    title: "Unlock Cloud Backend",
+    description: () => "Cloud Backend is part of Pro and higher, including Pro LTD.",
+  },
+  powers: {
+    icon: SparklesIcon,
+    title: "Unlock Powers",
+    description: () => "Powers are part of Pro and higher, including Pro LTD.",
+  },
+  ops: {
+    icon: SparklesIcon,
+    title: "Unlock Ops tools",
+    description: () => "Ops tools are part of Agency, including Agency LTD.",
+  },
 }
 
 /** Sends the browser to a billing page from `/api/billing`. */

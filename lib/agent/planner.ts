@@ -228,10 +228,10 @@ const proposePlan = tool<typeof planSchema, PlannerContext>({
     if (ctx.status === "building") return "The app is being built right now, so the plan can't change."
     if (ctx.builtScreens > 0) return "The app is already built. Use update_app to change it, which keeps the finished screens."
 
-    if (input.screens.length > PLANS[ctx.account.plan].maxScreens) {
+    if (input.screens.length > (ctx.account.maxScreens ?? PLANS[ctx.account.plan].maxScreens)) {
       return `Plan not saved: ${screenLimitReached(ctx)} Call propose_plan again with what matters most within the limit, folding the rest into those screens.`
     }
-    const plan = normalizePlan(input, PLANS[ctx.account.plan].maxScreens)
+    const plan = normalizePlan(input, ctx.account.maxScreens ?? PLANS[ctx.account.plan].maxScreens)
     if (typeof plan === "string") return `Plan not saved: ${plan} Fix it and call propose_plan again.`
 
     await db
@@ -277,10 +277,10 @@ const updateApp = tool<typeof appChangesSchema, PlannerContext>({
     if (ctx.changes) return "The changes are already queued. Tell the person what's being done."
 
     const screenCount = ctx.plan.screens.length + input.addScreens.length - input.removeScreenIds.length
-    if (input.addScreens.length > 0 && screenCount > PLANS[ctx.account.plan].maxScreens) {
+    if (input.addScreens.length > 0 && screenCount > (ctx.account.maxScreens ?? PLANS[ctx.account.plan].maxScreens)) {
       return `Nothing changed: ${screenLimitReached(ctx)} Offer to fold this into an existing screen, or to replace a screen.`
     }
-    const changes = planAppChanges(ctx.plan, ctx.rows, input, PLANS[ctx.account.plan].maxScreens)
+    const changes = planAppChanges(ctx.plan, ctx.rows, input, ctx.account.maxScreens ?? PLANS[ctx.account.plan].maxScreens)
     if (typeof changes === "string") return `Nothing changed: ${changes} Fix it and call update_app again.`
     const missing = creditsMissing(ctx, changes.plan)
     if (missing) return `Nothing changed: ${missing}`
@@ -626,8 +626,8 @@ const enableInbox = tool<z.ZodObject<Record<string, never>>, PlannerContext>({
     if (!ctx.plan || ctx.builtScreens === 0) {
       return "Build the app first, then call enable_inbox so the bell can be added."
     }
-    if (!isPaidPlan(ctx.account.plan)) {
-      return "In-app inbox is on Starter and higher. Ask them to upgrade, then call enable_inbox again."
+    if (!(ctx.account.ops ?? isPaidPlan(ctx.account.plan))) {
+      return "In-app inbox is on Agency LTD, or Starter and higher monthly plans. Ask them to upgrade, then call enable_inbox again."
     }
     if (ctx.plan.inboxEnabled) {
       return "In-app inbox is already on. The app has the bell and /inbox. They post from App Ops → In-app inbox. Do not add another notifications screen."
