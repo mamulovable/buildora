@@ -9,6 +9,7 @@ import {
   GlobeIcon,
   HammerIcon,
   SparklesIcon,
+  GiftIcon,
   UsersIcon,
 } from "lucide-react"
 
@@ -19,6 +20,7 @@ import { cn } from "@/lib/utils"
 const NAV = [
   { href: "/admin", label: "Overview", icon: GaugeIcon, exact: true },
   { href: "/admin/users", label: "Users", icon: UsersIcon, exact: false },
+  { href: "/admin/ltd", label: "LTD", icon: GiftIcon, exact: false },
   { href: "/admin/projects", label: "Projects", icon: FolderIcon, exact: false },
   { href: "/admin/builds", label: "Builds", icon: HammerIcon, exact: false },
   { href: "/admin/ai", label: "AI calls", icon: SparklesIcon, exact: false },

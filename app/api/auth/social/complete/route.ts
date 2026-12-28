@@ -6,8 +6,8 @@ import { getAuthSession } from "@/lib/cloudhike-auth"
 import {
   OAUTH_STATE_COOKIE,
   ensureUser,
+  sessionUserWithLtd,
   setSessionCookie,
-  toSessionUser,
 } from "@/lib/session"
 
 function sameState(a: string, b: string) {
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     }
     const user = await ensureUser(session.user)
     await setSessionCookie(token)
-    return NextResponse.json({ user: toSessionUser(user, session.user) })
+    return NextResponse.json({ user: await sessionUserWithLtd(user, session.user) })
   } catch (error) {
     console.error("Social sign-in failed", error)
     return NextResponse.json(

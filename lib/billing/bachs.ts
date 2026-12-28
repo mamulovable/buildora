@@ -2,7 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 
 import { and, desc, eq, ne, or, sql } from "drizzle-orm"
 
-import { billingPayments, creditTransactions, db, users } from "@/db"
+import { billingPayments, creditTransactions, db, ltdPlans, users } from "@/db"
 import { endProPlan, grantPlanCredits, grantTopupCredits } from "@/lib/billing/credits"
 import {
   isPaidPlan,
@@ -353,6 +353,23 @@ async function applySubscription(payload: SubscriptionPayload, eventAt: Date) {
     }
 
     const removed = locked.monthlyCredits
+    if (locked.ltdPlanId) {
+      const [ltd] = await tx.select().from(ltdPlans).where(eq(ltdPlans.id, locked.ltdPlanId))
+      const entitlement = ltd?.entitlement === "pro" || ltd?.entitlement === "agency" ? ltd.entitlement : "starter"
+      await tx
+        .update(users)
+        .set({
+          plan: ltd ? entitlement : locked.plan,
+          monthlyCredits: ltd?.monthlyCredits ?? locked.monthlyCredits,
+          stripeSubscriptionId: null,
+          currentPeriodEnd: null,
+          cancelAtPeriodEnd: false,
+          stripeCustomerId: state.customerId || locked.stripeCustomerId,
+          billingSyncedAt: eventAt,
+        })
+        .where(eq(users.id, locked.id))
+      return
+    }
     await tx
       .update(users)
       .set({

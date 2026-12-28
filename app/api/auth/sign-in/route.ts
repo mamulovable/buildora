@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 
 import { signInWithEmail } from "@/lib/cloudhike-auth"
 import { authErrorResponse, readAuthBody } from "@/lib/auth-route"
-import { ensureUser, setSessionCookie, toSessionUser } from "@/lib/session"
+import { ensureUser, sessionUserWithLtd, setSessionCookie } from "@/lib/session"
 
 export async function POST(request: Request) {
   const parsed = await readAuthBody(request, "sign-in")
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     const { token, user: authUser } = await signInWithEmail({ email, password })
     const user = await ensureUser(authUser)
     await setSessionCookie(token)
-    return NextResponse.json({ user: toSessionUser(user, authUser) })
+    return NextResponse.json({ user: await sessionUserWithLtd(user, authUser) })
   } catch (error) {
     return authErrorResponse(error)
   }

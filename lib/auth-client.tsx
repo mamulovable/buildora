@@ -3,6 +3,7 @@
 import * as React from "react"
 
 import type { AuthFields, AuthMode, FieldErrors } from "@/lib/auth-validation"
+import type { LtdSessionPlan } from "@/lib/ltd-types"
 import type { PlanId } from "@/lib/plans"
 
 export type SessionUser = {
@@ -16,6 +17,7 @@ export type SessionUser = {
   currentPeriodEnd: string | null
   cancelAtPeriodEnd: boolean
   isAdmin: boolean
+  ltd: LtdSessionPlan | null
 }
 
 type AuthResult =

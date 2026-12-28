@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm"
 import { db, projects } from "@/db"
 import { ensureProjectSchema } from "@/lib/db-schema"
 import { getOpsSummary } from "@/lib/ops/summary"
+import { canUseOps } from "@/lib/ltd"
 import { getCurrentUser } from "@/lib/session"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -29,6 +30,7 @@ async function ownedProject(projectId: string) {
 export async function GET(_request: Request, { params }: { params: Promise<{ projectId: string }> }) {
   const { failure, project, user } = await ownedProject((await params).projectId)
   if (failure) return failure
+  if (!canUseOps(user)) return error("Ops tools are part of Agency LTD. Redeem an Agency code or upgrade to Agency.", 403, "ops")
   try {
     const ops = await getOpsSummary(project.id, user.id, user.plan)
     return NextResponse.json(ops)

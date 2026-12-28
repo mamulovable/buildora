@@ -24,7 +24,10 @@ import {
 import { BACKEND_STATES, type BackendServiceStatus } from "@/lib/backend-protocol";
 import { CREDIT_REASONS, FREE_SIGNUP_CREDITS, PLAN_IDS } from "@/lib/plans";
 import { PROJECT_PLATFORMS, PROJECT_STATUSES } from "@/lib/projects";
+import type { LtdFeatures } from "@/lib/ltd-types";
 import { APP_BUILD_FORMATS, APP_BUILD_PLATFORMS, APP_BUILD_STATUSES, WEB_PUBLISH_STATUSES } from "@/lib/publish-protocol";
+
+export type { LtdFeatures };
 
 export const userPlan = pgEnum("user_plan", PLAN_IDS);
 
@@ -48,8 +51,14 @@ export const users = pgTable("users", {
   cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false).notNull(),
   /** When we last applied a Bachs subscription event. An older delivery is ignored. */
   billingSyncedAt: timestamp("billing_synced_at"),
+  /** Lifetime deal this person redeemed. Null when they are not on an LTD plan. */
+  ltdPlanId: uuid("ltd_plan_id"),
+  ltdCodeId: uuid("ltd_code_id"),
+  ltdRedeemedAt: timestamp("ltd_redeemed_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+},
+  (table) => [index("users_ltd_plan_id_idx").on(table.ltdPlanId)]
+);
 
 export const creditReason = pgEnum("credit_reason", CREDIT_REASONS);
 
@@ -481,7 +490,59 @@ export const appBuilds = pgTable(
   ]
 );
 
+export const ltdCodeStatus = pgEnum("ltd_code_status", ["unused", "redeemed", "revoked"])
+
+/** Admin-managed lifetime deal. Redeeming a code puts the buyer on this plan for good. */
+export const ltdPlans = pgTable("ltd_plans", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description").default("").notNull(),
+  priceUsd: integer("price_usd").default(0).notNull(),
+  /** Maps onto users.plan so existing Starter / Pro / Agency limits still apply. */
+  entitlement: text("entitlement").default("starter").notNull(),
+  maxProjects: integer("max_projects").default(3).notNull(),
+  maxScreens: integer("max_screens").default(5).notNull(),
+  monthlyCredits: integer("monthly_credits").default(150).notNull(),
+  features: jsonb("features").$type<LtdFeatures>().default({} as LtdFeatures).notNull(),
+  nativeFormats: jsonb("native_formats").$type<string[]>().default([]).notNull(),
+  active: boolean("active").default(true).notNull(),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .notNull()
+    .$onUpdate(() => new Date()),
+})
+
+/** One redemption code for an LTD plan. Unused codes can be exported and given to buyers. */
+export const ltdCodes = pgTable(
+  "ltd_codes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    code: text("code").notNull().unique(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => ltdPlans.id, { onDelete: "restrict" }),
+    status: ltdCodeStatus("status").default("unused").notNull(),
+    batchId: uuid("batch_id"),
+    note: text("note"),
+    createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+    redeemedBy: integer("redeemed_by").references(() => users.id, { onDelete: "set null" }),
+    redeemedAt: timestamp("redeemed_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("ltd_codes_plan_id_idx").on(table.planId),
+    index("ltd_codes_status_idx").on(table.status),
+    index("ltd_codes_batch_id_idx").on(table.batchId),
+    index("ltd_codes_redeemed_by_idx").on(table.redeemedBy),
+  ]
+)
+
 export type User = typeof users.$inferSelect;
+export type LtdPlan = typeof ltdPlans.$inferSelect;
+export type LtdCode = typeof ltdCodes.$inferSelect;
 export const webPublishStatus = pgEnum("web_publish_status", WEB_PUBLISH_STATUSES);
 
 /** A project's website on EAS Hosting. One row per project: publishing again updates the same site. */
@@ -604,6 +665,7 @@ export const adminAuditAction = pgEnum("admin_audit_action", [
   "fail-build",
   "set-builder",
   "delete-secret",
+  "ltd",
 ]);
 
 /** What an operator did in /admin. Tokens and billing ids are never written here. */
@@ -716,3 +778,5 @@ export type AdminAuditLog = typeof adminAuditLog.$inferSelect;
 export type AppPushToken = typeof appPushTokens.$inferSelect;
 export type AppPushCampaign = typeof appPushCampaigns.$inferSelect;
 export type AppInboxMessage = typeof appInboxMessages.$inferSelect;
+export type LtdPlanRow = typeof ltdPlans.$inferSelect;
+export type LtdCodeRow = typeof ltdCodes.$inferSelect;

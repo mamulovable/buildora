@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 
-import { PLANS, canPublishFormat, planForNativeFormat } from "@/lib/plans"
+import { canPublishFormatFor } from "@/lib/ltd"
+import { PLANS, planForNativeFormat } from "@/lib/plans"
 import { PublishBlockedError, getPublishStatus, listBuilds, startBuild } from "@/lib/publish/builds"
 import { ExpoError } from "@/lib/publish/expo"
 import { APP_BUILD_FORMATS, VERSION_PATTERN, type AppBuildFormat } from "@/lib/publish-protocol"
@@ -48,7 +49,7 @@ export async function POST(request: Request, context: Context) {
   const body = (await request.json().catch(() => null)) as { format?: unknown; version?: unknown } | null
   if (!APP_BUILD_FORMATS.includes(body?.format as AppBuildFormat)) return error("Choose a file type to export.", 400)
   const format = body?.format as AppBuildFormat
-  if (!canPublishFormat(owned.user.plan, format)) {
+  if (!canPublishFormatFor(owned.user, format)) {
     const needed = planForNativeFormat(format)
     const label = format === "apk" ? "Android .apk" : format === "aab" ? "Android .aab (Google Play)" : "iOS .ipa"
     return error(

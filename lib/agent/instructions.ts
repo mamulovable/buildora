@@ -48,7 +48,7 @@ export type PlannerState = {
   /** Whether this project may call BuildDora AI, and which jobs this server can run. */
   ai: AppAiAvailability
   /** The project owner's AppForge plan, and all the credits they have left. */
-  account: { plan: PlanId; credits: number }
+  account: { plan: PlanId; credits: number; ops?: boolean; maxScreens?: number }
 }
 
 function assetsSection(state: PlannerState) {
@@ -105,7 +105,7 @@ ${projectSnapshotSection(state, product, unit)}
 }
 
 function planModeInstructions(state: PlannerState) {
-  const { maxScreens } = PLANS[state.account.plan]
+  const maxScreens = state.account.maxScreens ?? PLANS[state.account.plan].maxScreens
   const screenTarget = Math.max(Math.min(DEFAULT_SCREEN_COUNT, maxScreens - 1), 1)
   const isHtml = isHtmlWebsite(state.platform)
   const isVite = isViteWebsite(state.platform)
@@ -189,7 +189,7 @@ This project is a desktop-first HTML, CSS, and JavaScript site — not Expo or R
 export function plannerInstructions(state: PlannerState) {
   if (state.mode === "chat") return chatModeInstructions(state)
   if (state.mode === "plan") return planModeInstructions(state)
-  const { maxScreens } = PLANS[state.account.plan]
+  const maxScreens = state.account.maxScreens ?? PLANS[state.account.plan].maxScreens
   // A Sign In screen comes on top of these, and it all has to fit.
   const screenTarget = Math.max(Math.min(DEFAULT_SCREEN_COUNT, maxScreens - 1), 1)
   const isHtml = isHtmlWebsite(state.platform)

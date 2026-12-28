@@ -137,6 +137,8 @@ export function auditActionLabel(action: string) {
       return "Stop build"
     case "set-builder":
       return "Builder"
+    case "ltd":
+      return "LTD"
     default:
       return action
   }

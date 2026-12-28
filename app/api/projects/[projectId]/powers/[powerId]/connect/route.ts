@@ -30,6 +30,7 @@ import {
   createSupabaseProject,
   listSupabaseOrganizations,
 } from "@/lib/powers/supabase/management"
+import { hasFeature, requireFeature } from "@/lib/ltd"
 import { getCurrentUser } from "@/lib/session"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -58,8 +59,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return error("Only Supabase uses the MCP OAuth redirect. Use POST to connect Resend, Brevo, or Paystack.", 400)
   }
 
-  const { failure, project } = await ownedProject(projectId)
+  const { failure, project, user } = await ownedProject(projectId)
   if (failure) return failure
+  if (!hasFeature(user, "powers")) {
+    return NextResponse.redirect(new URL(`/workspace/${projectId}?power=supabase&result=upgrade`, request.url))
+  }
 
   try {
     await assertSupabaseMcpResource()
@@ -97,8 +101,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!isPowerId(rawPowerId)) return error("Unknown Power.", 404)
   const powerId = rawPowerId as PowerId
 
-  const { failure, project } = await ownedProject(projectId)
+  const { failure, project, user } = await ownedProject(projectId)
   if (failure) return failure
+  const denied = await requireFeature(
+    user,
+    "powers",
+    "Powers are part of Pro LTD and higher. Redeem a Pro code or upgrade to connect Powers."
+  )
+  if (denied) return denied
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
   if (!body) return error("Send a JSON body.", 400)

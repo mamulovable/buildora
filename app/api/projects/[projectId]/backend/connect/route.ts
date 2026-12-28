@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm"
 import { db, projects } from "@/db"
 import { CLOUDHIKE_STATE_COOKIE, CLOUDHIKE_STATE_MAX_AGE } from "@/lib/cloudhike/connect-state"
 import { cloudhikeCallbackUrl, cloudhikeConnectUrl, isCloudHikeAvailable } from "@/lib/cloudhike/client"
+import { hasFeature } from "@/lib/ltd"
 import { getCurrentUser } from "@/lib/session"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -15,6 +16,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const user = await getCurrentUser().catch(() => null)
   if (!user) return NextResponse.redirect(new URL("/", request.url))
   if (!UUID_PATTERN.test(projectId)) return new NextResponse("Project not found.", { status: 404 })
+  if (!hasFeature(user, "cloudBackend")) {
+    return NextResponse.redirect(new URL(`/workspace/${projectId}?backend=upgrade`, request.url))
+  }
 
   try {
     const [project] = await db

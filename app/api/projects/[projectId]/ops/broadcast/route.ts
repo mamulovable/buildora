@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm"
 
 import { db, projects } from "@/db"
 import { ensureProjectSchema } from "@/lib/db-schema"
-import { isPaidPlan } from "@/lib/plans"
+import { canUseOps } from "@/lib/ltd"
 import { broadcastBrevoEmail, PowerProviderError } from "@/lib/powers/brevo"
 import { getPowerRow } from "@/lib/powers/store"
 import { listSupabaseAuthUsers } from "@/lib/powers/supabase/management"
@@ -35,8 +35,8 @@ async function ownedProject(projectId: string) {
 export async function POST(request: Request, { params }: { params: Promise<{ projectId: string }> }) {
   const { failure, project, user } = await ownedProject((await params).projectId)
   if (failure) return failure
-  if (!isPaidPlan(user.plan)) {
-    return error("Email broadcasts are part of Starter and higher plans.", 403, "credits")
+  if (!canUseOps(user)) {
+    return error("Email broadcasts are part of Agency LTD, or Starter and higher monthly plans.", 403, "ops")
   }
 
   const brevo = await getPowerRow(project.id, "brevo")

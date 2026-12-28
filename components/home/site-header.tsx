@@ -195,6 +195,9 @@ function UserMenu({ user }: { user: SessionUser }) {
           <GaugeIcon />
           Usage &amp; billing
         </DropdownMenuItem>
+        <DropdownMenuItem className="py-2" render={<Link href="/redeem" />}>
+          Redeem LTD code
+        </DropdownMenuItem>
         <DropdownMenuItem
           className="py-2"
           render={<Link href="/#projects" />}

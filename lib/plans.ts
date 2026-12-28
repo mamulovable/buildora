@@ -264,7 +264,17 @@ export function planForNativeFormat(format: AppBuildFormat): CheckoutPlanId {
 }
 
 /** A limit the person ran into, which an upgrade prompt explains. API errors carry it as `code`. */
-export const UPGRADE_REASONS = ["projects", "screens", "credits", "native-publish"] as const
+export const UPGRADE_REASONS = [
+  "projects",
+  "screens",
+  "credits",
+  "native-publish",
+  "export",
+  "github",
+  "backend",
+  "powers",
+  "ops",
+] as const
 export type UpgradeReason = (typeof UPGRADE_REASONS)[number]
 
 export function isUpgradeReason(value: unknown): value is UpgradeReason {
@@ -302,6 +312,7 @@ export const CREDIT_REASONS = [
   "daily",
   "weekly",
   "topup",
+  "ltd",
 ] as const
 export type CreditReason = (typeof CREDIT_REASONS)[number]
 
