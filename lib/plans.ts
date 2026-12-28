@@ -124,6 +124,11 @@ function envPriceLabel(raw: string | undefined) {
   return label
 }
 
+/** Older deploys set Pro to $20. Ignore those leftover labels so the card stays $39. */
+function isLegacyProPriceLabel(label: string) {
+  return /^\$?\s*20(?:\.0+)?(?:\s*(?:\/\s*mo(?:nth)?|usd|per month))?$/i.test(label.trim())
+}
+
 export function planPriceLabel(plan: PaidPlanId) {
   if (plan === "builder") return "Legacy"
   const fromEnv =
@@ -132,6 +137,9 @@ export function planPriceLabel(plan: PaidPlanId) {
       : plan === "pro"
         ? envPriceLabel(process.env.NEXT_PUBLIC_PRO_PRICE_LABEL)
         : envPriceLabel(process.env.NEXT_PUBLIC_AGENCY_PRICE_LABEL)
+  if (plan === "pro" && fromEnv && isLegacyProPriceLabel(fromEnv)) {
+    return formatUsdPrice(PLAN_PRICE_USD.pro)
+  }
   return fromEnv || formatUsdPrice(PLAN_PRICE_USD[plan])
 }
 

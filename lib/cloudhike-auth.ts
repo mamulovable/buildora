@@ -73,3 +73,14 @@ export async function getAuthSession(token: string) {
 export function signOutSession(token: string) {
   return authFetch<unknown>("/sign-out", { method: "POST", body: {}, token })
 }
+
+export function changePassword(
+  token: string,
+  input: { currentPassword: string; newPassword: string }
+) {
+  return authFetch<unknown>("/change-password", {
+    method: "POST",
+    body: { currentPassword: input.currentPassword, newPassword: input.newPassword },
+    token,
+  })
+}

@@ -5,6 +5,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { UpgradeDialogProvider } from "@/components/billing/upgrade-dialog";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AuthProvider } from "@/lib/auth-client";
+import { siteUrl } from "@/lib/site";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -13,6 +14,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: "BuildDora — Lovable for iOS & Android mobile apps",
   description:
     "Prompt to a multi-screen mobile app, switch Light & Dark themes, test in a live phone preview, connect a cloud backend, and publish in minutes. Built-in AI website builder included.",

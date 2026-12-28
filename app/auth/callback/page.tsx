@@ -6,6 +6,7 @@ import { Loader2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Logo } from "@/components/home/logo"
+import { checkoutIntentPath, readCheckoutIntent } from "@/lib/checkout-intent"
 
 const PROVIDER_ERRORS: Record<string, string> = {
   access_denied: "Sign-in was cancelled.",
@@ -42,7 +43,8 @@ export default function AuthCallbackPage() {
     })
       .then(async (res) => {
         if (res.ok) {
-          window.location.replace("/")
+          const intent = readCheckoutIntent()
+          window.location.replace(intent ? checkoutIntentPath(intent) : "/")
           return
         }
         const data = await res.json().catch(() => null)
