@@ -205,7 +205,7 @@ export const PLANS: Record<
     name: "Starter",
     maxProjects: 3,
     maxScreens: 5,
-    nativeFormats: ["apk"],
+    nativeFormats: [],
     tagline: "For shipping your first apps and sites.",
   },
   builder: {
@@ -217,7 +217,7 @@ export const PLANS: Record<
   },
   pro: {
     name: "Pro",
-    maxProjects: null,
+    maxProjects: 10,
     maxScreens: 10,
     nativeFormats: ["apk", "aab", "ipa"],
     tagline: "For builders who publish and connect backends.",
@@ -273,7 +273,7 @@ export function isUpgradeReason(value: unknown): value is UpgradeReason {
 
 /** Cheapest plan that unlocks any native publish — used when format is unknown. */
 export function planForNativePublish(): CheckoutPlanId {
-  return "starter"
+  return "pro"
 }
 
 export function assertAppBuildFormat(value: unknown): value is AppBuildFormat {

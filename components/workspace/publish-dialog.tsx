@@ -309,16 +309,16 @@ function AppStoresLocked({ onUpgrade }: { onUpgrade: () => void }) {
           <SmartphoneIcon className="size-4" />
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-medium">Export Android apps on Starter</p>
+          <p className="text-sm font-medium">Export Android & iOS apps on Pro</p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-            Starter unlocks Android .apk. Builder adds Google Play (.aab). Pro adds iOS .ipa. You can still publish from the Web
-            tab on Free.
+            Pro unlocks Android .apk, Google Play (.aab), and iOS .ipa exports. You can still publish from the Web tab on
+            Free and Starter.
           </p>
         </div>
       </div>
       <Button className="h-10 w-full rounded-full bg-brand text-white shadow-md shadow-brand/30 hover:opacity-95" onClick={onUpgrade}>
         <SparklesIcon />
-        Upgrade to Starter
+        Upgrade to Pro
       </Button>
     </div>
   )

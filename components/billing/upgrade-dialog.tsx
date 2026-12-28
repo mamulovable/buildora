@@ -39,10 +39,8 @@ const REASONS: Record<UpgradeReason, { icon: LucideIcon; title: string; descript
   "native-publish": {
     icon: SmartphoneIcon,
     title: "Unlock this native export",
-    description: (next) =>
-      next === "starter"
-        ? "Starter exports Android .apk. Pro and Agency add Google Play (.aab) and iOS. You can still publish as a website on Free."
-        : "Pro and Agency export Android and iOS builds for Google Play and the App Store.",
+    description: () =>
+      "Pro and Agency export Android and iOS builds for Google Play and the App Store. You can still publish as a website on Free and Starter.",
   },
 }
 
@@ -106,7 +104,9 @@ export function UpgradeDialogProvider({ children }: { children: React.ReactNode 
 function UpgradeDialog({ reason, open, onOpenChange }: { reason: UpgradeReason; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { user } = useAuth()
   const { redirect, pending, error } = useBillingRedirect()
-  const nextPlan: CheckoutPlanId = suggestedUpgradePlan(user?.plan ?? "free")
+  const suggested = suggestedUpgradePlan(user?.plan ?? "free")
+  // Native exports start at Pro, so never suggest Starter for that reason.
+  const nextPlan: CheckoutPlanId = reason === "native-publish" && suggested === "starter" ? "pro" : suggested
   const { icon: Icon, title, description } = REASONS[reason]
   const onTopTier = user && isPaidPlan(user.plan) && (user.plan === "agency" || (reason !== "native-publish" && user.plan === nextPlan))
 
